@@ -370,11 +370,29 @@ function findValidDeclarationSplit(cards, player, additionalRank) {
     }
     return null;
   }
+
   for (const pat of VALID_PATTERNS) {
     const res = search(cards, pat, 0, [], []);
     if (res) return res;
   }
   return null;
+}
+
+function validateExistingDeclaration(playerShown, cards, player, additionalRank) {
+  if (!Array.isArray(playerShown) || playerShown.length < 3 || playerShown.length > 4) return null;
+  const shownCards = playerShown.flatMap(m => m.cards);
+  if (shownCards.length !== cards.length) return null;
+
+  const shownIds = new Set(shownCards.map(c => c.uid));
+  if (cards.length !== shownIds.size || cards.some(c => !shownIds.has(c.uid))) return null;
+
+  const split = [];
+  for (const meld of playerShown) {
+    const chk = validateMeld(meld.cards, player, additionalRank);
+    if (!chk.valid) return null;
+    split.push({ type: chk.type, cards: meld.cards });
+  }
+  return checkGateOrder(split.map(m => m.type)) ? split : null;
 }
 
 function findFirstValidCombo(pool, size, player, additionalRank) {
@@ -631,7 +649,8 @@ if (action.type === 'FORM_SET') {
 
       // Temporarily mark unlocked if hand contains a pure Real/Japan so additional jokers work on same-turn declare
       const evalPlayer = { ...player, hasUnlocked: player.hasUnlocked || handHasOriginal(full13, player) };
-      const split = findValidDeclarationSplit(full13, evalPlayer, s.additionalRank);
+      const split = validateExistingDeclaration(player.shown, full13, evalPlayer, s.additionalRank)
+        || findValidDeclarationSplit(full13, evalPlayer, s.additionalRank);
       if (!split) return;
 
       player.hasUnlocked = true;

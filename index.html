@@ -63,6 +63,11 @@
     padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center;
     justify-content: space-between; gap: 8px; font-size: 0.8rem;
   }
+  .scoreboard-modal-card { position: relative; }
+  .scoreboard-close {
+    position: absolute; top: 10px; right: 12px; padding: 5px 10px;
+    background: #334155; font-size: 1.15rem; line-height: 1;
+  }
   .round-badge { background: #334155; padding: 4px 10px; border-radius: 999px; font-weight: 700; color: var(--gold); }
   .score-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .score-pill { background: #1e293b; border: 1px solid #334155; padding: 3px 8px; border-radius: 6px; }
@@ -230,10 +235,25 @@
   </div>
 </div>
 
+<div id="scoreboard-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scoreboard-title">
+  <div class="modal-card scoreboard-modal-card">
+    <button id="btn-close-scoreboard" class="scoreboard-close" aria-label="Close scoreboard" title="Close">×</button>
+    <h1 id="scoreboard-title">Scoreboard</h1>
+    <p class="subtitle">Round-by-round points and current totals</p>
+    <div class="score-table-wrap">
+      <table>
+        <thead id="scoreboard-thead"></thead>
+        <tbody id="scoreboard-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <div id="game-app" class="hidden">
   <div id="score-strip">
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
     <div id="score-pills-container" class="score-pills"></div>
+    <button id="btn-open-scoreboard" class="btn-gold">Scoreboard</button>
   </div>
   <div id="joker-flash-banner" class="hidden"></div>
   <div id="opponents-bar"></div>
@@ -846,6 +866,47 @@ function addHostTakeoverButton(parent, player, mySeat) {
   parent.appendChild(button);
 }
 
+function renderScoreTable(view, headId, bodyId) {
+  const thead = document.getElementById(headId);
+  const tbody = document.getElementById(bodyId);
+  if (!thead || !tbody) return;
+
+  const headerRow = document.createElement('tr');
+  const playerHeader = document.createElement('th');
+  playerHeader.textContent = 'Player';
+  headerRow.appendChild(playerHeader);
+  view.roundHistory.forEach((round, i) => {
+    const th = document.createElement('th');
+    const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
+    th.textContent = `Round ${i + 1}${multiplier}`;
+    headerRow.appendChild(th);
+  });
+  const totalHeader = document.createElement('th');
+  totalHeader.textContent = 'Total';
+  headerRow.appendChild(totalHeader);
+  thead.replaceChildren(headerRow);
+
+  tbody.innerHTML = '';
+  [...view.players].sort((a, b) => a.totalScore - b.totalScore).forEach(player => {
+    const tr = document.createElement('tr');
+    const name = document.createElement('td');
+    name.textContent = player.name;
+    tr.appendChild(name);
+    view.roundHistory.forEach(round => {
+      const score = round.find(result => result.seat === player.seat);
+      const td = document.createElement('td');
+      td.textContent = score ? score.finalPts : '—';
+      tr.appendChild(td);
+    });
+    const total = document.createElement('td');
+    const totalValue = document.createElement('strong');
+    totalValue.textContent = player.totalScore;
+    total.appendChild(totalValue);
+    tr.appendChild(total);
+    tbody.appendChild(tr);
+  });
+}
+
 function createCardElement(card, opts = {}) {
   const div = document.createElement('div');
   div.className = 'playing-card'
@@ -1114,47 +1175,18 @@ function renderView(view) {
 
 
   const modal = document.getElementById('round-modal');
+  const scoreboardModal = document.getElementById('scoreboard-modal');
+  if (scoreboardModal) {
+    renderScoreTable(view, 'scoreboard-thead', 'scoreboard-tbody');
+    if (view.roundOver && !view.revealActive) scoreboardModal.classList.add('hidden');
+  }
   if (modal) {
     if (view.roundOver && !view.revealActive) {
       modal.classList.remove('hidden');
       const win = view.players[view.roundWinner];
       document.getElementById('round-modal-title').textContent = view.matchOver ? '🏆 Match Over' : `Round ${view.roundIndex} Complete`;
       document.getElementById('round-modal-sub').textContent = `Winner: ${win ? win.name : 'None'} (0 pts)`;
-      const thead = document.getElementById('round-score-thead');
-      const headerRow = document.createElement('tr');
-      const playerHeader = document.createElement('th');
-      playerHeader.textContent = 'Player';
-      headerRow.appendChild(playerHeader);
-      view.roundHistory.forEach((round, i) => {
-        const th = document.createElement('th');
-        const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
-        th.textContent = `Round ${i + 1}${multiplier}`;
-        headerRow.appendChild(th);
-      });
-      const totalHeader = document.createElement('th');
-      totalHeader.textContent = 'Total';
-      headerRow.appendChild(totalHeader);
-      thead.replaceChildren(headerRow);
-      const tbody = document.getElementById('round-score-tbody');
-      tbody.innerHTML = '';
-      [...view.roundSummary].sort((a, b) => a.totalScore - b.totalScore).forEach(r => {
-        const tr = document.createElement('tr');
-        const name = document.createElement('td');
-        name.textContent = r.name;
-        tr.appendChild(name);
-        view.roundHistory.forEach(round => {
-          const score = round.find(result => result.seat === r.seat);
-          const td = document.createElement('td');
-          td.textContent = score ? score.finalPts : '—';
-          tr.appendChild(td);
-        });
-        const total = document.createElement('td');
-        const totalValue = document.createElement('strong');
-        totalValue.textContent = r.totalScore;
-        total.appendChild(totalValue);
-        tr.appendChild(total);
-        tbody.appendChild(tr);
-      });
+      renderScoreTable(view, 'round-score-thead', 'round-score-tbody');
       document.getElementById('host-next-round-wrap').classList.toggle('hidden', !(Engine.isHost && !view.matchOver));
       document.getElementById('host-play-again-wrap').classList.toggle('hidden', !(Engine.isHost && view.matchOver));
       document.getElementById('guest-next-msg').classList.toggle('hidden', Engine.isHost);
@@ -1280,6 +1312,26 @@ document.getElementById('btn-play-again').onclick = () => {
   Engine.state.matchOver = false;
   Engine.startRound(1);
 };
+const scoreboardModal = document.getElementById('scoreboard-modal');
+document.getElementById('btn-open-scoreboard').onclick = () => {
+  if (!latestView || !latestView.started) return;
+  renderScoreTable(latestView, 'scoreboard-thead', 'scoreboard-tbody');
+  scoreboardModal.classList.remove('hidden');
+  document.getElementById('btn-close-scoreboard').focus();
+};
+document.getElementById('btn-close-scoreboard').onclick = () => {
+  scoreboardModal.classList.add('hidden');
+  document.getElementById('btn-open-scoreboard').focus();
+};
+scoreboardModal.onclick = event => {
+  if (event.target === scoreboardModal) scoreboardModal.classList.add('hidden');
+};
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !scoreboardModal.classList.contains('hidden')) {
+    scoreboardModal.classList.add('hidden');
+    document.getElementById('btn-open-scoreboard').focus();
+  }
+});
 document.getElementById('closed-deck-btn').onclick = () => Engine.sendAction({ type: 'DRAW_DECK' });
 document.getElementById('btn-form-set').onclick = () => {
   const ids = [...Engine.selectedCardIds];

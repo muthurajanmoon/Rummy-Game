@@ -77,6 +77,8 @@
   .opponent-box.turn { border-color: #22c55e; }
   .opponent-box.unlocked { border-color: var(--gold); box-shadow: 0 0 14px var(--gold-glow); }
   .opp-header { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+  .opp-name { display: flex; align-items: center; gap: 5px; }
+  .host-takeover { padding: 3px 6px; font-size: 0.65rem; }
   .mini-melds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
   .mini-meld-tag { background: #0f172a; border: 1px solid #475569; padding: 2px 5px; border-radius: 4px; font-size: 0.7rem; }
 
@@ -105,6 +107,12 @@
   #player-zone { background: rgba(2, 6, 23, 0.75); border-top: 1px solid #334155; padding: 12px; margin-top: 8px; }
   #status-bar { text-align: center; font-weight: 600; color: #e2e8f0; margin-bottom: 10px; font-size: 0.92rem; }
   #shown-melds-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 12px; }
+  #hand-risk-badge {
+    display: table; margin: 0 auto 6px; padding: 4px 10px; border: 1px solid #f59e0b;
+    border-radius: 999px; background: rgba(120, 53, 15, 0.35); color: #fde68a;
+    font-size: 0.78rem; font-weight: 700;
+  }
+  #hand-risk-badge.has-original { border-color: #22c55e; color: #86efac; background: rgba(20, 83, 45, 0.35); }
   .shown-meld-group {
     background: rgba(30, 41, 59, 0.9); border: 1px solid var(--gold); border-radius: 10px;
     padding: 6px 8px; display: flex; flex-direction: column; align-items: center;
@@ -143,6 +151,31 @@
   th { color: var(--gold); }
   .score-table-wrap { overflow-x: auto; }
   #round-score-table { min-width: max-content; }
+  @media (max-width: 600px) {
+    #table-center { gap: 12px; padding: 8px; }
+    #player-zone { padding: 8px 4px; }
+    #status-bar { font-size: 0.82rem; margin-bottom: 6px; }
+    #hand-container { gap: 0; padding: 6px 12px; justify-content: flex-start; }
+    #hand-container .playing-card:not(:first-child) { margin-left: -14px; }
+    #hand-container .playing-card {
+      flex: 0 0 52px; width: 52px; height: 76px; padding: 4px;
+      touch-action: pan-y;
+    }
+    #hand-container .playing-card.selected { transform: translateY(-8px); }
+    #hand-container .card-top { font-size: 0.76rem; }
+    #hand-container .card-center { font-size: 1.12rem; }
+    #action-controls { gap: 6px; margin-top: 8px; }
+    #action-controls button { padding: 8px 10px; }
+    .opponent-box { min-width: 135px; padding: 6px 8px; }
+  }
+  @media (max-width: 600px) and (orientation: landscape) {
+    #opponents-bar { padding: 4px; gap: 6px; }
+    .opponent-box { padding: 4px 7px; }
+    #table-center { padding: 4px; }
+    #table-center .card-back, #table-center .empty-pile { height: 68px; }
+    #table-center .playing-card { height: 68px; }
+    #shown-melds-area { margin-bottom: 6px; gap: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -164,6 +197,8 @@
       <div style="background:#0f172a; padding:10px; border-radius:8px; text-align:center; margin-bottom:10px;">
         <span style="color:#94a3b8; font-size:0.8rem;">SHARE ROOM CODE:</span><br/>
         <strong id="display-room-code" style="font-size:1.4rem; color:var(--gold); letter-spacing:2px;"></strong>
+        <div style="margin-top:8px;"><button id="btn-copy-invite" class="btn-blue">Copy WhatsApp Invite Link</button></div>
+        <p id="invite-copy-status" style="font-size:0.75rem; color:#94a3b8; margin-top:5px;"></p>
       </div>
       <ul id="lobby-player-list" class="lobby-list"></ul>
       <div id="host-controls" class="row-gap hidden">
@@ -221,6 +256,7 @@
     <div id="status-bar">Waiting for game...</div>
     <div id="last-action-bar" style="text-align:center; font-size:0.84rem; color:#facc15; margin-bottom:8px;"></div>
     <div id="shown-melds-area"></div>
+    <div id="hand-risk-badge"></div>
     <div id="hand-container"></div>
     <div id="action-controls">
       <button id="btn-sort-suit" class="btn-ghost">Sort Suit</button>
@@ -713,6 +749,19 @@ if (action.type === 'FORM_SET') {
       }, 650);
     }, 650);
   },
+  replaceWithBot(seat) {
+    if (!this.isHost) return;
+    const player = this.state.players[seat];
+    if (!player || player.isBot || player.seat === this.state.players.find(p => p.peerId === this.myPeerId)?.seat) return;
+    const conn = player.peerId ? this.connections[player.peerId] : null;
+    if (player.peerId) delete this.connections[player.peerId];
+    player.peerId = null;
+    player.isBot = true;
+    player.connected = true;
+    this.broadcastState();
+    if (conn) conn.close();
+    if (this.state.currentSeat === seat) this.scheduleBotIfNeeded();
+  },
 
   serializeForSeat(targetSeat) {
     const s = this.state, p = s.players[targetSeat];
@@ -754,6 +803,48 @@ if (action.type === 'FORM_SET') {
 };
 let latestView = null;
 let localHandOrder = [];
+let lastWasMyTurn = null;
+let suppressHandClick = false;
+let audioContext = null;
+let activeTouchDrag = null;
+
+function enableTurnAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (AudioContextClass && !audioContext) audioContext = new AudioContextClass();
+  if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+}
+
+function playTurnChime() {
+  if (!audioContext || audioContext.state !== 'running') return;
+  const now = audioContext.currentTime;
+  [659.25, 880].forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const start = now + index * 0.16;
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.07, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.23);
+  });
+}
+
+function addHostTakeoverButton(parent, player, mySeat) {
+  if (!Engine.isHost || player.isBot || player.seat === mySeat) return;
+  const button = document.createElement('button');
+  button.className = 'btn-red host-takeover';
+  button.textContent = 'Replace with Bot';
+  button.title = `Replace ${player.name} with a bot`;
+  button.onclick = event => {
+    event.stopPropagation();
+    Engine.replaceWithBot(player.seat);
+  };
+  parent.appendChild(button);
+}
 
 function createCardElement(card, opts = {}) {
   const div = document.createElement('div');
@@ -781,7 +872,12 @@ function renderView(view) {
       ul.innerHTML = '';
       view.players.forEach(p => {
         const li = document.createElement('li');
-        li.innerHTML = `<span>Seat ${p.seat + 1}: <strong>${p.name}</strong> ${p.isBot ? '🤖' : ''}</span><span>${p.connected || p.isBot ? '🟢 Ready' : '🔴 Offline'}</span>`;
+        const label = document.createElement('span');
+        label.textContent = `Seat ${p.seat + 1}: ${p.name} ${p.isBot ? '🤖' : ''}`;
+        const status = document.createElement('span');
+        status.textContent = p.connected || p.isBot ? '🟢 Ready' : '🔴 Offline';
+        li.append(label, status);
+        addHostTakeoverButton(li, p, Engine.state.players.findIndex(player => player.peerId === Engine.myPeerId));
         ul.appendChild(li);
       });
     }
@@ -793,6 +889,8 @@ function renderView(view) {
 
   const me = view.players[view.mySeat];
   const isMyTurn = view.currentSeat === view.mySeat && !view.roundOver;
+  if (lastWasMyTurn !== true && isMyTurn) playTurnChime();
+  lastWasMyTurn = isMyTurn;
   const multText = (view.roundIndex === 1 || view.roundIndex === 7) ? ' (2x Multiplier)' : '';
   const badgeEl = document.getElementById('round-indicator-badge');
   if (badgeEl) badgeEl.textContent = `Round ${view.roundIndex} / ${view.roundsTotal}${multText}`;
@@ -818,7 +916,21 @@ function renderView(view) {
       if (p.seat === view.mySeat) return;
       const box = document.createElement('div');
       box.className = 'opponent-box' + (p.seat === view.currentSeat ? ' turn' : '') + (p.glow ? ' unlocked' : '');
-      box.innerHTML = `<div class="opp-header"><span>${p.name} ${p.isBot ? '🤖' : (!p.connected ? '⚠️' : '')}</span><span>${p.handCount} 🂠</span></div><div style="font-size:0.72rem;color:#94a3b8;">${p.hasUnlocked ? '🔓 Unlocked' : '🔒 Locked'} • Total: ${p.totalScore}</div>`;
+      const header = document.createElement('div');
+      header.className = 'opp-header';
+      const playerLabel = document.createElement('span');
+      playerLabel.className = 'opp-name';
+      playerLabel.textContent = `${p.name} ${p.isBot ? '🤖' : (!p.connected ? '⚠️' : '')}`;
+      addHostTakeoverButton(header, p, view.mySeat);
+      header.prepend(playerLabel);
+      const handCount = document.createElement('span');
+      handCount.textContent = `${p.handCount} 🂠`;
+      header.appendChild(handCount);
+      box.appendChild(header);
+      const stats = document.createElement('div');
+      stats.style.cssText = 'font-size:0.72rem;color:#94a3b8;';
+      stats.textContent = `${p.hasUnlocked ? '🔓 Unlocked' : '🔒 Locked'} • Total: ${p.totalScore}`;
+      box.appendChild(stats);
       if (p.shown && p.shown.length) {
         const mm = document.createElement('div');
         mm.className = 'mini-melds';
@@ -883,6 +995,14 @@ function renderView(view) {
   }
   const lastActionEl = document.getElementById('last-action-bar');
   if (lastActionEl) lastActionEl.textContent = view.lastActionText || '';
+  const riskBadge = document.getElementById('hand-risk-badge');
+  if (riskBadge && me) {
+    const hasOriginal = me.shown.some(m => m.type === 'real' || m.type === 'japan')
+      || handHasOriginal(view.myHand, me);
+    const deadwood = calculatePlayerPenalty(me, view.myHand, me.shown, view.additionalRank);
+    riskBadge.classList.toggle('has-original', hasOriginal);
+    riskBadge.textContent = `${deadwood} deadwood points • ${hasOriginal ? 'Real/Japan ready' : 'No Real/Japan yet'}`;
+  }
 
   const shownArea = document.getElementById('shown-melds-area');
   if (shownArea) {
@@ -918,6 +1038,7 @@ function renderView(view) {
         selected: Engine.selectedCardIds.has(c.uid),
         isWild: isWildForPlayer(c, me, view.additionalRank),
         onClick: () => {
+          if (suppressHandClick) { suppressHandClick = false; return; }
           if (Engine.selectedCardIds.has(c.uid)) Engine.selectedCardIds.delete(c.uid);
           else Engine.selectedCardIds.add(c.uid);
           renderView(latestView);
@@ -944,6 +1065,41 @@ function renderView(view) {
         localHandOrder.splice(to, 0, moved);
         renderView(latestView);
       };
+      cardEl.addEventListener('touchstart', event => {
+        if (event.touches.length !== 1) return;
+        const touch = event.changedTouches[0];
+        activeTouchDrag = { uid: c.uid, identifier: touch.identifier, startX: touch.clientX, startY: touch.clientY, targetUid: c.uid, moved: false };
+      }, { passive: true });
+      cardEl.addEventListener('touchmove', event => {
+        if (!activeTouchDrag) return;
+        const touch = Array.from(event.touches).find(item => item.identifier === activeTouchDrag.identifier);
+        if (!touch) return;
+        const dx = touch.clientX - activeTouchDrag.startX;
+        const dy = touch.clientY - activeTouchDrag.startY;
+        if (!activeTouchDrag.moved && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) activeTouchDrag.moved = true;
+        if (!activeTouchDrag.moved) return;
+        event.preventDefault();
+        const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('#hand-container .playing-card');
+        if (target) activeTouchDrag.targetUid = Number(target.dataset.cardUid);
+      }, { passive: false });
+      cardEl.addEventListener('touchend', event => {
+        if (!activeTouchDrag) return;
+        const drag = activeTouchDrag;
+        activeTouchDrag = null;
+        if (!drag.moved) return;
+        event.preventDefault();
+        const from = localHandOrder.indexOf(drag.uid);
+        const to = localHandOrder.indexOf(drag.targetUid);
+        if (from >= 0 && to >= 0 && from !== to) {
+          const [moved] = localHandOrder.splice(from, 1);
+          localHandOrder.splice(to, 0, moved);
+          suppressHandClick = true;
+          setTimeout(() => { suppressHandClick = false; }, 500);
+          renderView(latestView);
+        }
+      }, { passive: false });
+      cardEl.addEventListener('touchcancel', () => { activeTouchDrag = null; });
+      cardEl.dataset.cardUid = String(c.uid);
       handDiv.appendChild(cardEl);
     });
   }
@@ -1015,6 +1171,7 @@ function genCode() {
 }
 
 document.getElementById('btn-create-room').onclick = () => {
+  enableTurnAudio();
   const name = document.getElementById('player-name-input').value.trim() || 'Host';
   Engine.myName = name; Engine.isHost = true;
   const code = genCode(), peerId = 'RUMMY7-' + code;
@@ -1026,6 +1183,9 @@ document.getElementById('btn-create-room').onclick = () => {
     document.getElementById('waiting-room').classList.remove('hidden');
     document.getElementById('host-controls').classList.remove('hidden');
     document.getElementById('display-room-code').textContent = code;
+    const inviteUrl = new URL(window.location.href);
+    inviteUrl.searchParams.set('room', code);
+    window.history.replaceState(null, '', inviteUrl);
     Engine.broadcastState();
   });
   peer.on('connection', conn => {
@@ -1053,6 +1213,7 @@ document.getElementById('btn-create-room').onclick = () => {
 };
 
 document.getElementById('btn-join-room').onclick = () => {
+  enableTurnAudio();
   const name = document.getElementById('player-name-input').value.trim() || 'Player';
   const code = document.getElementById('room-code-input').value.trim().toUpperCase();
   if (code.length < 4 || code.length > 6) { document.getElementById('lobby-error').textContent = 'Room codes must be 4–6 characters.'; return; }
@@ -1079,6 +1240,22 @@ const joinRoomButton = document.getElementById('btn-join-room');
 roomCodeInput.oninput = () => {
   const length = roomCodeInput.value.trim().length;
   joinRoomButton.disabled = length < 4 || length > 6;
+};
+const inviteRoomCode = new URLSearchParams(window.location.search).get('room');
+if (inviteRoomCode && /^[A-Z0-9]{4,6}$/i.test(inviteRoomCode)) {
+  roomCodeInput.value = inviteRoomCode.toUpperCase();
+  roomCodeInput.dispatchEvent(new Event('input'));
+}
+document.getElementById('btn-copy-invite').onclick = async () => {
+  const status = document.getElementById('invite-copy-status');
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    status.textContent = 'Invite link copied. Paste it into WhatsApp.';
+    status.style.color = '#86efac';
+  } catch (error) {
+    status.textContent = 'Could not copy the invite link. Copy the page URL from your browser.';
+    status.style.color = '#fca5a5';
+  }
 };
 
 document.getElementById('btn-add-bot').onclick = () => {

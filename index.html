@@ -69,6 +69,8 @@
     background: #334155; font-size: 1.15rem; line-height: 1;
   }
   .round-badge { background: #334155; padding: 4px 10px; border-radius: 999px; font-weight: 700; color: var(--gold); }
+  .round-badge.turn-timer { color: #86efac; }
+  .round-badge.turn-timer.urgent { color: #fca5a5; border: 1px solid #ef4444; }
   .score-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .score-pill { background: #1e293b; border: 1px solid #334155; padding: 3px 8px; border-radius: 6px; }
   .score-pill.active-turn { border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.4); }
@@ -316,6 +318,7 @@
 <div id="game-app" class="hidden">
   <div id="score-strip">
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
+    <span id="turn-timer-badge" class="round-badge turn-timer">30s turn</span>
     <div id="score-pills-container" class="score-pills"></div>
     <div id="reaction-controls" aria-label="Quick reactions">
       <button class="reaction-button" data-reaction="👏 Nice!">👏 Nice!</button>
@@ -368,6 +371,7 @@ const SUITS = ['hearts', 'clubs', 'diamonds', 'spades'];
 const SUIT_SYMBOLS = { hearts: '♥', clubs: '♣', diamonds: '♦', spades: '♠', joker: '★' };
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 const RANK_LABELS = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const TURN_DURATION_MS = 30000;
 const VALID_PATTERNS = [
   [3,3,3,4], [3,3,4,3], [3,4,3,3], [4,3,3,3],
   [5,5,3], [5,3,5], [3,5,5],
@@ -650,10 +654,12 @@ const Engine = {
   myPeerId: null,
   myName: '',
   selectedCardIds: new Set(),
+  turnTimerHandle: null,
   state: {
     started: false, roundIndex: 1, roundsTotal: 7, currentSeat: 0, phase: 'draw',
     indicator: null, additionalRank: null, deck: [], discard: [], players: [],
-    roundOver: false, dealId: 0, revealActive: false, roundWinner: null, roundSummary: [], roundHistory: [],
+    roundOver: false, dealId: 0, turnId: 0, turnDeadline: null,
+    revealActive: false, roundWinner: null, roundSummary: [], roundHistory: [],
     lastActionText: '', lastActionType: '', lastActionCardUid: null, lastActionId: 0,
     reactionSequence: 0, lastReaction: null, celebrationId: 0, matchOver: false
   },
@@ -697,8 +703,22 @@ const Engine = {
     const openingDiscard = full.pop();
     s.deck = full;
     s.discard = openingDiscard ? [openingDiscard] : [];
+    this.startTurnTimer();
     this.broadcastState();
     this.scheduleBotIfNeeded();
+  },
+  startTurnTimer() {
+    const s = this.state;
+    s.turnId++;
+    s.turnDeadline = Date.now() + TURN_DURATION_MS;
+    if (this.turnTimerHandle) clearTimeout(this.turnTimerHandle);
+    if (!this.isHost) return;
+    const turnId = s.turnId;
+    this.turnTimerHandle = setTimeout(() => {
+      if (s.turnId !== turnId || s.roundOver || s.matchOver) return;
+      this.turnTimerHandle = null;
+      this.playBestTurn(s.currentSeat);
+    }, TURN_DURATION_MS);
   },
   canPickupDiscard(player) {
     const s = this.state;
@@ -792,7 +812,7 @@ const Engine = {
       player.hand = player.hand.filter(c => !ids.has(c.uid));
       player.shown.push({ type: chk.type, cards: sel });
       if (!player.hasUnlocked && (chk.type === 'real' || chk.type === 'japan')) {
-        triggerUnlock(player);
+        if (s.phase === 'draw' && !player.firstDrawTaken) triggerUnlock(player);
       }
       this.broadcastState();
       return;
@@ -839,6 +859,7 @@ const Engine = {
       }
       s.currentSeat = (s.currentSeat + 1) % s.players.length;
       s.phase = 'draw';
+      this.startTurnTimer();
       this.broadcastState();
       this.scheduleBotIfNeeded();
        } else if (action.type === 'DECLARE' && s.phase === 'discard') {
@@ -865,6 +886,9 @@ const Engine = {
   },
   finishRound(winnerSeat) {
     const s = this.state;
+    if (this.turnTimerHandle) clearTimeout(this.turnTimerHandle);
+    this.turnTimerHandle = null;
+    s.turnDeadline = null;
     s.roundOver = true; s.revealActive = true; s.roundWinner = winnerSeat;
     const mult = (s.roundIndex === 1 || s.roundIndex === 7) ? 2 : 1;
     s.roundSummary = s.players.map(p => {
@@ -883,6 +907,71 @@ const Engine = {
       s.revealActive = false;
       this.broadcastState();
     }, 15000);
+  },
+  playBestTurn(seat) {
+    const s = this.state;
+    if (!this.isHost || s.roundOver || s.matchOver || s.currentSeat !== seat) return;
+    let player = s.players[seat];
+    if (!player) return;
+
+    if (s.phase === 'draw') {
+      const drawAction = this.canPickupDiscard(player) ? 'DRAW_DISCARD' : 'DRAW_DECK';
+      this.handleAction(seat, { type: drawAction });
+      if (s.roundOver || s.currentSeat !== seat || s.phase !== 'discard') return;
+      player = s.players[seat];
+    }
+
+    const tryDeclare = () => {
+      for (const card of player.hand) {
+        if (card.isPrintedJoker) continue;
+        const remaining = player.hand.filter(item => item.uid !== card.uid);
+        const full13 = [...player.shown.flatMap(m => m.cards), ...remaining];
+        if (full13.length !== 13) continue;
+        const evalPlayer = { ...player, hasUnlocked: player.hasUnlocked || handHasOriginal(full13, player) };
+        if (findValidDeclarationSplit(full13, evalPlayer, s.additionalRank)) {
+          this.handleAction(seat, { type: 'DECLARE', cardId: card.uid });
+          return true;
+        }
+      }
+      return false;
+    };
+    if (tryDeclare() || s.roundOver) return;
+
+    if (!player.hasUnlocked && player.hand.length > 4 && player.shown.length < 4) {
+      let original = null;
+      for (const size of [5, 4, 3]) {
+        original = findFirstValidCombo(player.hand, size, player, s.additionalRank);
+        if (original && (original.type === 'real' || original.type === 'japan')) break;
+        original = null;
+      }
+      if (original) {
+        this.handleAction(seat, { type: 'FORM_SET', cardIds: original.cards.map(card => card.uid) });
+        player = s.players[seat];
+        if (s.roundOver || tryDeclare()) return;
+      }
+    }
+
+    const discardable = player.hand.filter(card => !card.isPrintedJoker && player.hand.length > 1);
+    if (!discardable.length) return;
+    let bestDiscard = null;
+    let bestPenalty = Infinity;
+    let bestDiscardValue = -Infinity;
+    for (const card of discardable) {
+      const remaining = player.hand.filter(item => item.uid !== card.uid);
+      const allCards = [...remaining, ...player.shown.flatMap(m => m.cards)];
+      const evalPlayer = {
+        ...player,
+        hasUnlocked: player.hasUnlocked || (!player.hasUnlocked && handHasOriginal(allCards, player))
+      };
+      const penalty = calculatePlayerPenalty(evalPlayer, remaining, player.shown, s.additionalRank);
+      const value = cardPointValue(card, s.additionalRank);
+      if (penalty < bestPenalty || (penalty === bestPenalty && value > bestDiscardValue)) {
+        bestDiscard = card;
+        bestPenalty = penalty;
+        bestDiscardValue = value;
+      }
+    }
+    if (bestDiscard) this.handleAction(seat, { type: 'DISCARD', cardId: bestDiscard.uid });
   },
   scheduleBotIfNeeded() {
     const s = this.state;
@@ -934,7 +1023,10 @@ const Engine = {
     const s = this.state, p = s.players[targetSeat];
     const canKnow = p && (p.hasUnlocked || s.roundOver);
     return {
-      started: s.started, roundIndex: s.roundIndex, dealId: s.dealId, roundsTotal: s.roundsTotal,
+      started: s.started, roundIndex: s.roundIndex, dealId: s.dealId, turnId: s.turnId,
+      turnDeadline: s.turnDeadline,
+      turnRemainingMs: s.turnDeadline ? Math.max(0, s.turnDeadline - Date.now()) : 0,
+      roundsTotal: s.roundsTotal,
       currentSeat: s.currentSeat, phase: s.phase,
       indicator: canKnow ? s.indicator : null,
       additionalRank: canKnow ? s.additionalRank : null,
@@ -980,6 +1072,8 @@ let audioContext = null;
 let activeTouchDrag = null;
 let lastRenderedRoundIndex = null;
 let lastRenderedDealId = null;
+let displayedTurnId = null;
+let clientTurnDeadline = null;
 let seenActionId = 0;
 let seenReactionId = 0;
 let seenCelebrationId = 0;
@@ -1189,6 +1283,20 @@ function renderScoreTable(view, headId, bodyId) {
   });
 }
 
+function updateTurnTimerBadge() {
+  const badge = document.getElementById('turn-timer-badge');
+  if (!badge || !latestView || !latestView.started) return;
+  const active = latestView.players[latestView.currentSeat];
+  if (latestView.roundOver || !clientTurnDeadline) {
+    badge.textContent = 'Turn complete';
+    badge.classList.remove('urgent');
+    return;
+  }
+  const seconds = Math.max(0, Math.ceil((clientTurnDeadline - Date.now()) / 1000));
+  badge.textContent = `${active && active.seat === latestView.mySeat ? 'Your turn' : active ? active.name : 'Turn'}: ${seconds}s`;
+  badge.classList.toggle('urgent', seconds <= 10);
+}
+
 function formatMatchSummary(view) {
   const rounds = view.roundHistory.map((round, index) => {
     const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
@@ -1261,6 +1369,11 @@ function createCardElement(card, opts = {}) {
 
 function renderView(view) {
   latestView = view;
+  if (view.started && displayedTurnId !== view.turnId) {
+    displayedTurnId = view.turnId;
+    clientTurnDeadline = Date.now() + Math.max(0, view.turnRemainingMs || 0);
+  }
+  if (view.roundOver) clientTurnDeadline = null;
   if (view.started && lastRenderedDealId !== view.dealId) {
     localHandDividers = [];
     localHandOrder = [];
@@ -1276,6 +1389,7 @@ function renderView(view) {
     playVictoryFanfare();
   }
   const animateActionId = view.lastActionId > seenActionId ? view.lastActionId : 0;
+  updateTurnTimerBadge();
   const lobbyEl = document.getElementById('lobby-overlay');
   const appEl = document.getElementById('game-app');
 
@@ -1581,6 +1695,7 @@ function renderView(view) {
     }
   }
 }
+setInterval(updateTurnTimerBadge, 250);
 
 function genCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

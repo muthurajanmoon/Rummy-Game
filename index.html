@@ -73,6 +73,21 @@
   .score-pill { background: #1e293b; border: 1px solid #334155; padding: 3px 8px; border-radius: 6px; }
   .score-pill.active-turn { border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.4); }
   .score-pill.unlocked { border-color: var(--gold); box-shadow: 0 0 10px var(--gold-glow); }
+  .score-pill, .opponent-box { position: relative; }
+  #reaction-controls { display: flex; flex-wrap: wrap; gap: 4px; }
+  .reaction-button { padding: 5px 8px; background: #334155; font-size: 0.74rem; }
+  .reaction-bubble {
+    position: absolute; z-index: 20; left: 50%; top: -34px; transform: translateX(-50%);
+    padding: 5px 9px; border-radius: 999px; background: #f8fafc; color: #0f172a;
+    font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    pointer-events: none; animation: reaction-pop 2.2s ease-out forwards;
+  }
+  @keyframes reaction-pop {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+    12% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -24px) scale(0.95); }
+  }
 
   #opponents-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px; }
   .opponent-box {
@@ -132,6 +147,28 @@
   }
   .playing-card[draggable="true"] { cursor: grab; }
   .playing-card.dragging { opacity: 0.45; }
+  .playing-card.just-drawn { animation: card-draw 0.55s ease-out; }
+  .playing-card.just-discarded { animation: card-discard 0.48s ease-out; }
+  @keyframes card-draw {
+    0% { transform: translateY(-18px) scale(0.92); box-shadow: 0 0 0 0 rgba(250,204,21,0.8); border-color: #facc15; }
+    55% { transform: translateY(0) scale(1.04); box-shadow: 0 0 0 7px rgba(250,204,21,0.22); border-color: #facc15; }
+    100% { transform: translateY(0) scale(1); box-shadow: 0 4px 8px rgba(0,0,0,0.35); }
+  }
+  @keyframes card-discard {
+    0% { opacity: 0; transform: translateY(-20px) scale(0.86); }
+    70% { opacity: 1; transform: translateY(3px) scale(1.04); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .hand-divider {
+    flex: 0 0 4px; width: 4px; min-height: 60px; align-self: stretch; margin: 8px 7px;
+    border-radius: 4px; background: linear-gradient(180deg, transparent, #facc15 18%, #facc15 82%, transparent);
+    opacity: 0.65; cursor: pointer;
+  }
+  .hand-divider:hover { opacity: 1; }
+  #hand-tools { display: flex; justify-content: center; margin: 2px 0 6px; }
+  #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 300; pointer-events: none; }
+  .rules-list { color: #e2e8f0; line-height: 1.55; padding-left: 22px; }
+  .rules-list li { margin-bottom: 8px; }
   .playing-card.selected { transform: translateY(-14px); border-color: #22c55e; box-shadow: 0 10px 18px rgba(34,197,94,0.45); }
   .playing-card.mini { width: 44px; height: 64px; padding: 3px; cursor: default; }
   .suit-hearts, .suit-diamonds { color: var(--red-suit); }
@@ -172,6 +209,10 @@
     #action-controls { gap: 6px; margin-top: 8px; }
     #action-controls button { padding: 8px 10px; }
     .opponent-box { min-width: 135px; padding: 6px 8px; }
+    #reaction-controls { flex: 1 1 100%; justify-content: center; }
+    .reaction-button { padding: 5px 6px; font-size: 0.68rem; }
+    #score-strip { justify-content: center; }
+    #hand-tools button { padding: 6px 9px; }
   }
   @media (max-width: 600px) and (orientation: landscape) {
     #opponents-bar { padding: 4px; gap: 6px; }
@@ -231,6 +272,11 @@
     <div id="host-play-again-wrap" class="row-gap hidden">
       <button id="btn-play-again" class="btn-green">Play Again</button>
     </div>
+    <div id="match-results-actions" class="row-gap hidden">
+      <button id="btn-save-results-image" class="btn-blue">Save Results Image</button>
+      <button id="btn-share-results" class="btn-gold">Share Summary</button>
+    </div>
+    <p id="results-share-status" class="subtitle hidden"></p>
     <p id="guest-next-msg" class="subtitle hidden">Waiting for host to start next round...</p>
   </div>
 </div>
@@ -249,11 +295,38 @@
   </div>
 </div>
 
+<div id="rules-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+  <div class="modal-card scoreboard-modal-card">
+    <button id="btn-close-rules" class="scoreboard-close" aria-label="Close rules" title="Close">×</button>
+    <h1 id="rules-title">Rules &amp; Scoring</h1>
+    <ul class="rules-list">
+      <li><strong>Real:</strong> 3–5 consecutive cards of the same suit; A can be high or low.</li>
+      <li><strong>Japan:</strong> Three printed jokers, or three matching rank-and-suit cards from different decks.</li>
+      <li><strong>Duplicate:</strong> A same-suit sequence completed with one or more wild cards.</li>
+      <li><strong>Paral:</strong> Same-rank cards of different suits, completed by wild cards.</li>
+      <li><strong>Unlock:</strong> A pure Real or Japan unlocks the indicator-rank cards as wilds.</li>
+      <li><strong>Declaration:</strong> Make 13 cards into 3–4 valid melds; the first two must follow the Real/Japan gate.</li>
+      <li><strong>Scoring:</strong> Unmelded card points are added to your total. Rounds 1 and 7 score double.</li>
+    </ul>
+  </div>
+</div>
+
+<canvas id="confetti-canvas" class="hidden"></canvas>
+
 <div id="game-app" class="hidden">
   <div id="score-strip">
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
     <div id="score-pills-container" class="score-pills"></div>
+    <div id="reaction-controls" aria-label="Quick reactions">
+      <button class="reaction-button" data-reaction="👏 Nice!">👏 Nice!</button>
+      <button class="reaction-button" data-reaction="😱 Close!">😱 Close!</button>
+      <button class="reaction-button" data-reaction="🔥 Joker!">🔥 Joker!</button>
+      <button class="reaction-button" data-reaction="⏳ Hurry up!">⏳ Hurry up!</button>
+      <button class="reaction-button" data-reaction="😂">😂</button>
+      <button class="reaction-button" data-reaction="🎉">🎉</button>
+    </div>
     <button id="btn-open-scoreboard" class="btn-gold">Scoreboard</button>
+    <button id="btn-open-rules" class="btn-ghost" aria-label="Rules and scoring">? Rules</button>
   </div>
   <div id="joker-flash-banner" class="hidden"></div>
   <div id="opponents-bar"></div>
@@ -277,6 +350,7 @@
     <div id="last-action-bar" style="text-align:center; font-size:0.84rem; color:#facc15; margin-bottom:8px;"></div>
     <div id="shown-melds-area"></div>
     <div id="hand-risk-badge"></div>
+    <div id="hand-tools"><button id="btn-add-divider" class="btn-ghost" disabled>Add divider after selected card</button></div>
     <div id="hand-container"></div>
     <div id="action-controls">
       <button id="btn-sort-suit" class="btn-ghost">Sort Suit</button>
@@ -539,7 +613,8 @@ const Engine = {
     started: false, roundIndex: 1, roundsTotal: 7, currentSeat: 0, phase: 'draw',
     indicator: null, additionalRank: null, deck: [], discard: [], players: [],
     roundOver: false, revealActive: false, roundWinner: null, roundSummary: [], roundHistory: [],
-    lastActionText: '', matchOver: false
+    lastActionText: '', lastActionType: '', lastActionCardUid: null, lastActionId: 0,
+    reactionSequence: 0, lastReaction: null, celebrationId: 0, matchOver: false
   },
   buildDeck() {
     const deck = [];
@@ -563,7 +638,7 @@ const Engine = {
   startRound(roundIdx) {
     const s = this.state;
     s.roundIndex = roundIdx; s.roundOver = false; s.revealActive = false; s.roundWinner = null; s.roundSummary = [];
-    s.lastActionText = '';
+    s.lastActionText = ''; s.lastActionType = ''; s.lastActionCardUid = null;
     s.phase = 'draw'; s.currentSeat = (roundIdx - 1) % s.players.length;
     const full = this.buildDeck();
     const indicator = full.splice(Math.floor(Math.random() * full.length), 1)[0];
@@ -613,6 +688,14 @@ const Engine = {
   },
   handleAction(seat, action) {
     const s = this.state;
+    if (action.type === 'REACTION') {
+      const allowedReactions = ['👏 Nice!', '😱 Close!', '🔥 Joker!', '⏳ Hurry up!', '😂', '🎉'];
+      const player = s.players[seat];
+      if (!player || !s.started || s.roundOver || !allowedReactions.includes(action.reaction)) return;
+      s.lastReaction = { id: ++s.reactionSequence, seat, name: player.name, text: action.reaction };
+      this.broadcastState();
+      return;
+    }
     if (s.roundOver || s.matchOver) return;
     const player = s.players[seat];
     if (!player) return;
@@ -655,8 +738,10 @@ if (action.type === 'FORM_SET') {
         s.discard = [];
       }
       if (s.deck.length) {
-        player.hand.push(s.deck.pop());
+        const drawn = s.deck.pop();
+        player.hand.push(drawn);
         s.lastActionText = `${player.name} drew from the deck.`;
+        s.lastActionType = 'draw'; s.lastActionCardUid = drawn.uid; s.lastActionId++;
         s.phase = 'discard';
         this.broadcastState();
       }
@@ -664,6 +749,7 @@ if (action.type === 'FORM_SET') {
       const card = s.discard.pop();
       player.hand.push(card);
       s.lastActionText = `${player.name} picked up ${card.isPrintedJoker ? 'JKR' : `${rankLabel(card.rank)} ${SUIT_SYMBOLS[card.suit]}`} from the discard.`;
+      s.lastActionType = 'draw'; s.lastActionCardUid = card.uid; s.lastActionId++;
       s.phase = 'discard';
       this.broadcastState();
     } else if (action.type === 'FORM_SET' && s.phase === 'discard') {
@@ -685,6 +771,7 @@ if (action.type === 'FORM_SET') {
       const [discarded] = player.hand.splice(idx, 1);
       s.discard.push(discarded);
       s.lastActionText = `${player.name} discarded ${discarded.isPrintedJoker ? 'JKR' : `${rankLabel(discarded.rank)} ${SUIT_SYMBOLS[discarded.suit]}`}.`;
+      s.lastActionType = 'discard'; s.lastActionCardUid = discarded.uid; s.lastActionId++;
       if (!player.hasUnlocked) {
         const allCards = [...player.hand, ...player.shown.flatMap(m => m.cards)];
         if (handHasOriginal(allCards, player)) {
@@ -729,6 +816,7 @@ if (action.type === 'FORM_SET') {
     });
     s.roundHistory.push(s.roundSummary.map(result => ({ ...result })));
     if (s.roundIndex >= s.roundsTotal) s.matchOver = true;
+    s.celebrationId++;
     this.broadcastState();
     const revealRound = s.roundIndex;
     setTimeout(() => {
@@ -801,6 +889,8 @@ if (action.type === 'FORM_SET') {
       })),
       roundOver: s.roundOver, revealActive: s.revealActive, roundWinner: s.roundWinner,
       roundSummary: s.roundSummary, roundHistory: s.roundHistory, lastActionText: s.lastActionText,
+      lastActionType: s.lastActionType, lastActionCardUid: s.lastActionCardUid, lastActionId: s.lastActionId,
+      lastReaction: s.lastReaction, celebrationId: s.celebrationId,
       matchOver: s.matchOver
     };
   },
@@ -827,11 +917,142 @@ let lastWasMyTurn = null;
 let suppressHandClick = false;
 let audioContext = null;
 let activeTouchDrag = null;
+let lastRenderedRoundIndex = null;
+let seenActionId = 0;
+let seenReactionId = 0;
+let seenCelebrationId = 0;
+let localHandDividers = [];
+let wakeLockSentinel = null;
+let wakeLockPending = false;
+let shouldKeepAwake = false;
+let confettiFrame = null;
 
 function enableTurnAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (AudioContextClass && !audioContext) audioContext = new AudioContextClass();
   if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+}
+
+function playVictoryFanfare() {
+  if (!audioContext || audioContext.state !== 'running') return;
+  const now = audioContext.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const start = now + index * 0.12;
+    oscillator.type = 'triangle';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.11, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.34);
+  });
+}
+
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  if (confettiFrame) cancelAnimationFrame(confettiFrame);
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = window.innerWidth * ratio;
+  canvas.height = window.innerHeight * ratio;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  canvas.classList.remove('hidden');
+  const colors = ['#facc15', '#22c55e', '#38bdf8', '#f472b6', '#fb923c'];
+  const pieces = Array.from({ length: 130 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: -Math.random() * window.innerHeight * 0.45,
+    vx: (Math.random() - 0.5) * 4,
+    vy: 2 + Math.random() * 4,
+    size: 4 + Math.random() * 6,
+    rotation: Math.random() * Math.PI,
+    spin: (Math.random() - 0.5) * 0.18,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  const startedAt = performance.now();
+  const draw = now => {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (const piece of pieces) {
+      piece.x += piece.vx; piece.y += piece.vy; piece.rotation += piece.spin;
+      ctx.save();
+      ctx.translate(piece.x, piece.y);
+      ctx.rotate(piece.rotation);
+      ctx.fillStyle = piece.color;
+      ctx.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size * 0.62);
+      ctx.restore();
+    }
+    if (now - startedAt < 2600) confettiFrame = requestAnimationFrame(draw);
+    else {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      canvas.classList.add('hidden');
+      confettiFrame = null;
+    }
+  };
+  confettiFrame = requestAnimationFrame(draw);
+}
+
+function showReaction(reaction) {
+  if (!reaction || reaction.id <= seenReactionId) return;
+  seenReactionId = reaction.id;
+  const target = document.querySelector(`[data-player-seat="${reaction.seat}"]`);
+  if (!target) return;
+  const bubble = document.createElement('span');
+  bubble.className = 'reaction-bubble';
+  bubble.textContent = `${reaction.name}: ${reaction.text}`;
+  target.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 2300);
+}
+
+async function syncWakeLock(shouldHold) {
+  shouldKeepAwake = shouldHold;
+  if (!navigator.wakeLock || !navigator.wakeLock.request) return;
+  if (!shouldHold) {
+    if (wakeLockSentinel) {
+      const current = wakeLockSentinel;
+      wakeLockSentinel = null;
+      await current.release();
+    }
+    return;
+  }
+  if (document.visibilityState === 'hidden' || wakeLockSentinel || wakeLockPending) return;
+  wakeLockPending = true;
+  try {
+    const sentinel = await navigator.wakeLock.request('screen');
+    if (!shouldKeepAwake || document.visibilityState === 'hidden') {
+      await sentinel.release();
+      return;
+    }
+    wakeLockSentinel = sentinel;
+    sentinel.addEventListener('release', () => {
+      wakeLockSentinel = null;
+      if (shouldKeepAwake && latestView && latestView.started && !latestView.matchOver && document.visibilityState !== 'hidden') syncWakeLock(true);
+    }, { once: true });
+  } catch (error) {
+    console.info('Screen wake lock is unavailable:', error.message);
+  } finally {
+    wakeLockPending = false;
+  }
+}
+
+function savePreference(key, value) {
+  try {
+    localStorage.setItem(`rummy-${key}`, value);
+  } catch (error) {
+    console.warn(`Could not save ${key} preference:`, error.message);
+  }
+}
+
+function loadPreference(key) {
+  try {
+    return localStorage.getItem(`rummy-${key}`) || '';
+  } catch (error) {
+    console.warn(`Could not load ${key} preference:`, error.message);
+    return '';
+  }
 }
 
 function playTurnChime() {
@@ -852,7 +1073,6 @@ function playTurnChime() {
     oscillator.stop(start + 0.23);
   });
 }
-
 function addHostTakeoverButton(parent, player, mySeat) {
   if (!Engine.isHost || player.isBot || player.seat === mySeat) return;
   const button = document.createElement('button');
@@ -907,6 +1127,62 @@ function renderScoreTable(view, headId, bodyId) {
   });
 }
 
+function formatMatchSummary(view) {
+  const rounds = view.roundHistory.map((round, index) => {
+    const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
+    const scores = round.map(result => `${result.name}: ${result.finalPts}`).join(', ');
+    return `Round ${index + 1}${multiplier}: ${scores}`;
+  });
+  const standings = [...view.players]
+    .sort((a, b) => a.totalScore - b.totalScore)
+    .map((player, index) => `${index + 1}. ${player.name} — ${player.totalScore} points`);
+  return ['Rummy — Final Results', '', ...standings, '', ...rounds].join('\n');
+}
+
+function saveResultsImage(view) {
+  const players = [...view.players].sort((a, b) => a.totalScore - b.totalScore);
+  const width = 900;
+  const rowHeight = 42;
+  const height = 180 + players.length * rowHeight + view.roundHistory.length * 28;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas rendering is unavailable.');
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#facc15';
+  ctx.font = 'bold 32px system-ui, sans-serif';
+  ctx.fillText('Rummy — Final Results', 40, 52);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '18px system-ui, sans-serif';
+  ctx.fillText('Final standings', 40, 92);
+  players.forEach((player, index) => {
+    ctx.fillStyle = index === 0 ? '#86efac' : '#f8fafc';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillText(`${index + 1}. ${player.name}`, 48, 132 + index * rowHeight);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${player.totalScore} points`, width - 48, 132 + index * rowHeight);
+    ctx.textAlign = 'left';
+  });
+  let y = 132 + players.length * rowHeight + 10;
+  ctx.fillStyle = '#facc15';
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.fillText('Round scores', 40, y);
+  y += 30;
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '15px system-ui, sans-serif';
+  view.roundHistory.forEach((round, index) => {
+    const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
+    ctx.fillText(`Round ${index + 1}${multiplier}: ${round.map(result => `${result.name} ${result.finalPts}`).join('  •  ')}`, 48, y);
+    y += 28;
+  });
+  const link = document.createElement('a');
+  link.download = 'rummy-results.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
 function createCardElement(card, opts = {}) {
   const div = document.createElement('div');
   div.className = 'playing-card'
@@ -916,12 +1192,22 @@ function createCardElement(card, opts = {}) {
   const label = card.isPrintedJoker ? 'JKR' : rankLabel(card.rank);
   const sym = card.isPrintedJoker ? '★' : SUIT_SYMBOLS[card.suit];
   div.innerHTML = `<div class="card-top">${label} ${sym}</div><div class="card-center">${sym}</div>${opts.isWild ? '<span class="wild-badge">WILD</span>' : ''}`;
+  if (opts.drawn) div.classList.add('just-drawn');
   if (opts.onClick) div.onclick = opts.onClick;
   return div;
 }
 
 function renderView(view) {
   latestView = view;
+  if (view.started && lastRenderedRoundIndex !== view.roundIndex) localHandDividers = [];
+  if (view.started) lastRenderedRoundIndex = view.roundIndex;
+  syncWakeLock(Boolean(view.started && !view.matchOver));
+  if (view.celebrationId && view.celebrationId > seenCelebrationId) {
+    seenCelebrationId = view.celebrationId;
+    launchConfetti();
+    playVictoryFanfare();
+  }
+  const animateActionId = view.lastActionId > seenActionId ? view.lastActionId : 0;
   const lobbyEl = document.getElementById('lobby-overlay');
   const appEl = document.getElementById('game-app');
 
@@ -962,6 +1248,7 @@ function renderView(view) {
     view.players.forEach(p => {
       const d = document.createElement('div');
       d.className = 'score-pill' + (p.seat === view.currentSeat ? ' active-turn' : '') + (p.glow ? ' unlocked' : '');
+      d.dataset.playerSeat = String(p.seat);
       d.textContent = `${p.name}: ${p.totalScore} pts ${p.glow ? '✨' : ''}`;
       pills.appendChild(d);
     });
@@ -977,6 +1264,7 @@ function renderView(view) {
       if (p.seat === view.mySeat) return;
       const box = document.createElement('div');
       box.className = 'opponent-box' + (p.seat === view.currentSeat ? ' turn' : '') + (p.glow ? ' unlocked' : '');
+      box.dataset.playerSeat = String(p.seat);
       const header = document.createElement('div');
       header.className = 'opp-header';
       const playerLabel = document.createElement('span');
@@ -1006,6 +1294,7 @@ function renderView(view) {
       oppBar.appendChild(box);
     });
   }
+  if (view.lastReaction && view.lastReaction.id > seenReactionId) showReaction(view.lastReaction);
   const indSlot = document.getElementById('indicator-slot');
   if (indSlot) {
     if (view.indicator) {
@@ -1036,6 +1325,9 @@ function renderView(view) {
           }
         }
       });
+      if (animateActionId && view.lastActionType === 'discard' && view.lastActionCardUid === view.topDiscard.uid) {
+        dc.classList.add('just-discarded');
+      }
       if (isMyTurn && view.phase === 'draw' && view.canPickupDiscard) dc.style.borderColor = '#22c55e';
       dSlot.appendChild(dc);
     } else {
@@ -1087,6 +1379,7 @@ function renderView(view) {
   }
 
   const ids = new Set(view.myHand.map(c => c.uid));
+  localHandDividers = localHandDividers.filter(uid => ids.has(uid));
   localHandOrder = localHandOrder.filter(id => ids.has(id));
   view.myHand.forEach(c => { if (!localHandOrder.includes(c.uid)) localHandOrder.push(c.uid); });
   const ordered = localHandOrder.map(id => view.myHand.find(c => c.uid === id)).filter(Boolean);
@@ -1098,6 +1391,7 @@ function renderView(view) {
       const cardEl = createCardElement(c, {
         selected: Engine.selectedCardIds.has(c.uid),
         isWild: isWildForPlayer(c, me, view.additionalRank),
+        drawn: Boolean(animateActionId && view.lastActionType === 'draw' && view.lastActionCardUid === c.uid),
         onClick: () => {
           if (suppressHandClick) { suppressHandClick = false; return; }
           if (Engine.selectedCardIds.has(c.uid)) Engine.selectedCardIds.delete(c.uid);
@@ -1162,10 +1456,28 @@ function renderView(view) {
       cardEl.addEventListener('touchcancel', () => { activeTouchDrag = null; });
       cardEl.dataset.cardUid = String(c.uid);
       handDiv.appendChild(cardEl);
+      if (localHandDividers.includes(c.uid)) {
+        const divider = document.createElement('span');
+        divider.className = 'hand-divider';
+        divider.title = 'Remove this hand divider';
+        divider.setAttribute('role', 'button');
+        divider.setAttribute('aria-label', 'Remove hand divider');
+        divider.onclick = () => {
+          localHandDividers = localHandDividers.filter(id => id !== c.uid);
+          renderView(latestView);
+        };
+        handDiv.appendChild(divider);
+      }
     });
   }
 
   const selCount = Engine.selectedCardIds.size;
+  const dividerBtn = document.getElementById('btn-add-divider');
+  if (dividerBtn) {
+    dividerBtn.disabled = selCount !== 1 || localHandDividers.length >= 3;
+    dividerBtn.textContent = `Add divider after selected card (${localHandDividers.length}/3)`;
+  }
+  if (animateActionId) seenActionId = animateActionId;
   const formBtn = document.getElementById('btn-form-set');
   const discBtn = document.getElementById('btn-discard');
   const declBtn = document.getElementById('btn-declare');
@@ -1189,6 +1501,8 @@ function renderView(view) {
       renderScoreTable(view, 'round-score-thead', 'round-score-tbody');
       document.getElementById('host-next-round-wrap').classList.toggle('hidden', !(Engine.isHost && !view.matchOver));
       document.getElementById('host-play-again-wrap').classList.toggle('hidden', !(Engine.isHost && view.matchOver));
+      document.getElementById('match-results-actions').classList.toggle('hidden', !view.matchOver);
+      document.getElementById('results-share-status').classList.add('hidden');
       document.getElementById('guest-next-msg').classList.toggle('hidden', Engine.isHost);
       if (view.matchOver) document.getElementById('guest-next-msg').textContent = 'Lowest total score wins! Waiting for the host to play again...';
     } else {
@@ -1205,8 +1519,10 @@ function genCode() {
 document.getElementById('btn-create-room').onclick = () => {
   enableTurnAudio();
   const name = document.getElementById('player-name-input').value.trim() || 'Host';
+  savePreference('name', name);
   Engine.myName = name; Engine.isHost = true;
   const code = genCode(), peerId = 'RUMMY7-' + code;
+  savePreference('last-room', code);
   const peer = new Peer(peerId); Engine.peer = peer;
   peer.on('open', id => {
     Engine.myPeerId = id;
@@ -1249,6 +1565,8 @@ document.getElementById('btn-join-room').onclick = () => {
   const name = document.getElementById('player-name-input').value.trim() || 'Player';
   const code = document.getElementById('room-code-input').value.trim().toUpperCase();
   if (code.length < 4 || code.length > 6) { document.getElementById('lobby-error').textContent = 'Room codes must be 4–6 characters.'; return; }
+  savePreference('name', name);
+  savePreference('last-room', code);
   Engine.myName = name; Engine.isHost = false;
   const peer = new Peer(); Engine.peer = peer;
   peer.on('open', id => {
@@ -1269,11 +1587,14 @@ document.getElementById('btn-join-room').onclick = () => {
 };
 const roomCodeInput = document.getElementById('room-code-input');
 const joinRoomButton = document.getElementById('btn-join-room');
+const playerNameInput = document.getElementById('player-name-input');
+playerNameInput.value = loadPreference('name');
+playerNameInput.addEventListener('input', () => savePreference('name', playerNameInput.value));
 roomCodeInput.oninput = () => {
   const length = roomCodeInput.value.trim().length;
   joinRoomButton.disabled = length < 4 || length > 6;
 };
-const inviteRoomCode = new URLSearchParams(window.location.search).get('room');
+const inviteRoomCode = new URLSearchParams(window.location.search).get('room') || loadPreference('last-room');
 if (inviteRoomCode && /^[A-Z0-9]{4,6}$/i.test(inviteRoomCode)) {
   roomCodeInput.value = inviteRoomCode.toUpperCase();
   roomCodeInput.dispatchEvent(new Event('input'));
@@ -1331,7 +1652,63 @@ document.addEventListener('keydown', event => {
     scoreboardModal.classList.add('hidden');
     document.getElementById('btn-open-scoreboard').focus();
   }
+  const rulesModal = document.getElementById('rules-modal');
+  if (event.key === 'Escape' && rulesModal && !rulesModal.classList.contains('hidden')) {
+    rulesModal.classList.add('hidden');
+    document.getElementById('btn-open-rules').focus();
+  }
 });
+const rulesModal = document.getElementById('rules-modal');
+document.getElementById('btn-open-rules').onclick = () => {
+  rulesModal.classList.remove('hidden');
+  document.getElementById('btn-close-rules').focus();
+};
+document.getElementById('btn-close-rules').onclick = () => {
+  rulesModal.classList.add('hidden');
+  document.getElementById('btn-open-rules').focus();
+};
+rulesModal.onclick = event => {
+  if (event.target === rulesModal) rulesModal.classList.add('hidden');
+};
+document.querySelectorAll('.reaction-button').forEach(button => {
+  button.onclick = () => Engine.sendAction({ type: 'REACTION', reaction: button.dataset.reaction });
+});
+document.getElementById('btn-add-divider').onclick = () => {
+  if (Engine.selectedCardIds.size !== 1 || localHandDividers.length >= 3) return;
+  const [uid] = Engine.selectedCardIds;
+  if (localHandDividers.includes(uid)) localHandDividers = localHandDividers.filter(id => id !== uid);
+  else localHandDividers.push(uid);
+  renderView(latestView);
+};
+document.getElementById('btn-save-results-image').onclick = () => {
+  if (!latestView || !latestView.matchOver) return;
+  try {
+    saveResultsImage(latestView);
+  } catch (error) {
+    const status = document.getElementById('results-share-status');
+    status.textContent = `Could not create results image: ${error.message}`;
+    status.classList.remove('hidden');
+  }
+};
+document.getElementById('btn-share-results').onclick = async () => {
+  if (!latestView || !latestView.matchOver) return;
+  const status = document.getElementById('results-share-status');
+  const summary = formatMatchSummary(latestView);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Rummy — Final Results', text: summary });
+      status.textContent = 'Match results shared.';
+    } else {
+      await navigator.clipboard.writeText(summary);
+      status.textContent = 'Results copied. Paste them into your WhatsApp group.';
+    }
+    status.classList.remove('hidden');
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    status.textContent = `Could not share results: ${error.message}`;
+    status.classList.remove('hidden');
+  }
+};
 document.getElementById('closed-deck-btn').onclick = () => Engine.sendAction({ type: 'DRAW_DECK' });
 document.getElementById('btn-form-set').onclick = () => {
   const ids = [...Engine.selectedCardIds];
@@ -1346,6 +1723,9 @@ document.getElementById('btn-sort-suit').onclick = () => {
   localHandOrder = [...latestView.myHand].sort((a,b) => (order[a.suit] - order[b.suit]) || (a.rank - b.rank)).map(c => c.uid);
   renderView(latestView);
 };
+document.addEventListener('visibilitychange', () => {
+  syncWakeLock(Boolean(latestView && latestView.started && !latestView.matchOver && document.visibilityState !== 'hidden'));
+});
 </script>
 </body>
 </html>

@@ -357,6 +357,7 @@
       <button id="btn-form-set" class="btn-blue" disabled>Form Set</button>
       <button id="btn-discard" class="btn-red" disabled>Discard</button>
       <button id="btn-declare" class="btn-green" disabled>Declare</button>
+      <button id="btn-claim-reshuffle" class="btn-gold" title="Before your first draw: one joker and three pairs of identical cards reshuffles everyone's hands." disabled>Claim Reshuffle</button>
 
     </div>
   </div>
@@ -612,7 +613,7 @@ const Engine = {
   state: {
     started: false, roundIndex: 1, roundsTotal: 7, currentSeat: 0, phase: 'draw',
     indicator: null, additionalRank: null, deck: [], discard: [], players: [],
-    roundOver: false, revealActive: false, roundWinner: null, roundSummary: [], roundHistory: [],
+    roundOver: false, dealId: 0, revealActive: false, roundWinner: null, roundSummary: [], roundHistory: [],
     lastActionText: '', lastActionType: '', lastActionCardUid: null, lastActionId: 0,
     reactionSequence: 0, lastReaction: null, celebrationId: 0, matchOver: false
   },
@@ -635,10 +636,11 @@ const Engine = {
     }
     return deck;
   },
-  startRound(roundIdx) {
+  startRound(roundIdx, announcement = '') {
     const s = this.state;
+    s.dealId++;
     s.roundIndex = roundIdx; s.roundOver = false; s.revealActive = false; s.roundWinner = null; s.roundSummary = [];
-    s.lastActionText = ''; s.lastActionType = ''; s.lastActionCardUid = null;
+    s.lastActionText = announcement; s.lastActionType = ''; s.lastActionCardUid = null;
     s.phase = 'draw'; s.currentSeat = (roundIdx - 1) % s.players.length;
     const full = this.buildDeck();
     const indicator = full.splice(Math.floor(Math.random() * full.length), 1)[0];
@@ -646,7 +648,7 @@ const Engine = {
     s.additionalRank = indicator.isPrintedJoker ? 14 : indicator.rank;
     for (const p of s.players) {
       p.hand = full.splice(0, 13);
-      p.hasUnlocked = false; p.glow = false; p.shown = []; p.jokerFlash = false;
+      p.hasUnlocked = false; p.firstDrawTaken = false; p.glow = false; p.shown = []; p.jokerFlash = false;
       if (handHasOriginal(p.hand, p)) {
         triggerUnlock(p);
       }
@@ -686,6 +688,28 @@ const Engine = {
     }
     return dfs(0, []);
   },
+  hasReshuffleHand(player) {
+    const cards = [...player.hand, ...player.shown.flatMap(m => m.cards)];
+    const wilds = cards.filter(card => isWildForPlayer(card, player, this.state.additionalRank));
+    if (wilds.length !== 1) return false;
+    let pairCount = 0;
+    const byFace = new Map();
+    for (const card of cards) {
+      if (isWildForPlayer(card, player, this.state.additionalRank)) continue;
+      const face = `${card.rank}:${card.suit}`;
+      if (!byFace.has(face)) byFace.set(face, new Set());
+      byFace.get(face).add(card.deckId);
+    }
+    for (const decks of byFace.values()) {
+      if (decks.size >= 2) pairCount++;
+    }
+    return pairCount >= 3;
+  },
+  canClaimReshuffle(seat) {
+    const player = this.state.players[seat];
+    return Boolean(player && this.state.currentSeat === seat && this.state.phase === 'draw'
+      && !player.firstDrawTaken && this.hasReshuffleHand(player));
+  },
   handleAction(seat, action) {
     const s = this.state;
     if (action.type === 'REACTION') {
@@ -699,8 +723,13 @@ const Engine = {
     if (s.roundOver || s.matchOver) return;
     const player = s.players[seat];
     if (!player) return;
+    if (action.type === 'CLAIM_RESHUFFLE') {
+      if (!this.canClaimReshuffle(seat)) return;
+      this.startRound(s.roundIndex, `${player.name} claimed a reshuffle.`);
+      return;
+    }
 
-    // Allow recalling/rearranging shown melds at ANY time
+    // Allow recalling shown melds at any time.
     if (action.type === 'RECALL_MELD') {
       const mIdx = action.meldIndex;
       if (mIdx >= 0 && mIdx < player.shown.length) {
@@ -710,7 +739,10 @@ const Engine = {
       }
       return;
     }
-if (action.type === 'FORM_SET') {
+
+    if (s.currentSeat !== seat) return;
+
+    if (action.type === 'FORM_SET' && (s.phase === 'discard' || (s.phase === 'draw' && !player.firstDrawTaken))) {
       const sel = player.hand.filter(c => action.cardIds.includes(c.uid));
       const chk = validateMeld(sel, player, s.additionalRank);
       if (!chk.valid || player.shown.length >= 4 || player.hand.length - sel.length < 1) return;
@@ -725,8 +757,6 @@ if (action.type === 'FORM_SET') {
       this.broadcastState();
       return;
     }
-
-    if (s.currentSeat !== seat) return;
 
     if (action.type === 'DRAW_DECK' && s.phase === 'draw') {
       if (!s.deck.length) {
@@ -740,6 +770,7 @@ if (action.type === 'FORM_SET') {
       if (s.deck.length) {
         const drawn = s.deck.pop();
         player.hand.push(drawn);
+        player.firstDrawTaken = true;
         s.lastActionText = `${player.name} drew from the deck.`;
         s.lastActionType = 'draw'; s.lastActionCardUid = drawn.uid; s.lastActionId++;
         s.phase = 'discard';
@@ -748,22 +779,10 @@ if (action.type === 'FORM_SET') {
     } else if (action.type === 'DRAW_DISCARD' && s.phase === 'draw' && this.canPickupDiscard(player)) {
       const card = s.discard.pop();
       player.hand.push(card);
+      player.firstDrawTaken = true;
       s.lastActionText = `${player.name} picked up ${card.isPrintedJoker ? 'JKR' : `${rankLabel(card.rank)} ${SUIT_SYMBOLS[card.suit]}`} from the discard.`;
       s.lastActionType = 'draw'; s.lastActionCardUid = card.uid; s.lastActionId++;
       s.phase = 'discard';
-      this.broadcastState();
-    } else if (action.type === 'FORM_SET' && s.phase === 'discard') {
-      const sel = player.hand.filter(c => action.cardIds.includes(c.uid));
-      const chk = validateMeld(sel, player, s.additionalRank);
-      if (!chk.valid || player.shown.length >= 4 || player.hand.length - sel.length < 1) return;
-      if (player.shown.length === 0 && chk.type !== 'real' && chk.type !== 'japan') return;
-      if (player.shown.length === 1 && !['real', 'japan', 'duplicate'].includes(chk.type)) return;
-      const ids = new Set(sel.map(c => c.uid));
-      player.hand = player.hand.filter(c => !ids.has(c.uid));
-      player.shown.push({ type: chk.type, cards: sel });
-      if (!player.hasUnlocked && (chk.type === 'real' || chk.type === 'japan')) {
-        triggerUnlock(player);
-      }
       this.broadcastState();
     } else if (action.type === 'DISCARD' && s.phase === 'discard') {
       const idx = player.hand.findIndex(c => c.uid === action.cardId);
@@ -875,16 +894,18 @@ if (action.type === 'FORM_SET') {
     const s = this.state, p = s.players[targetSeat];
     const canKnow = p && (p.hasUnlocked || s.roundOver);
     return {
-      started: s.started, roundIndex: s.roundIndex, roundsTotal: s.roundsTotal,
+      started: s.started, roundIndex: s.roundIndex, dealId: s.dealId, roundsTotal: s.roundsTotal,
       currentSeat: s.currentSeat, phase: s.phase,
       indicator: canKnow ? s.indicator : null,
       additionalRank: canKnow ? s.additionalRank : null,
       deckCount: s.deck.length, topDiscard: s.discard[s.discard.length - 1] || null,
       canPickupDiscard: p && s.currentSeat === targetSeat && s.phase === 'draw' ? this.canPickupDiscard(p) : false,
+      canClaimReshuffle: this.canClaimReshuffle(targetSeat),
       mySeat: targetSeat, myHand: p ? p.hand : [],
       players: s.players.map(pl => ({
         seat: pl.seat, name: pl.name, isBot: pl.isBot, connected: pl.connected,
         handCount: pl.hand.length, totalScore: pl.totalScore, hasUnlocked: pl.hasUnlocked,
+        firstDrawTaken: pl.firstDrawTaken,
         glow: pl.glow, shown: pl.shown, jokerFlash: pl.seat === targetSeat ? pl.jokerFlash : false
       })),
       roundOver: s.roundOver, revealActive: s.revealActive, roundWinner: s.roundWinner,
@@ -918,6 +939,7 @@ let suppressHandClick = false;
 let audioContext = null;
 let activeTouchDrag = null;
 let lastRenderedRoundIndex = null;
+let lastRenderedDealId = null;
 let seenActionId = 0;
 let seenReactionId = 0;
 let seenCelebrationId = 0;
@@ -1199,6 +1221,12 @@ function createCardElement(card, opts = {}) {
 
 function renderView(view) {
   latestView = view;
+  if (view.started && lastRenderedDealId !== view.dealId) {
+    localHandDividers = [];
+    localHandOrder = [];
+    Engine.selectedCardIds.clear();
+  }
+  lastRenderedDealId = view.dealId;
   if (view.started && lastRenderedRoundIndex !== view.roundIndex) localHandDividers = [];
   if (view.started) lastRenderedRoundIndex = view.roundIndex;
   syncWakeLock(Boolean(view.started && !view.matchOver));
@@ -1481,9 +1509,12 @@ function renderView(view) {
   const formBtn = document.getElementById('btn-form-set');
   const discBtn = document.getElementById('btn-discard');
   const declBtn = document.getElementById('btn-declare');
-  if (formBtn) formBtn.disabled = !(!view.roundOver && selCount >= 3 && selCount <= 5);
+  if (formBtn) formBtn.disabled = !(isMyTurn && selCount >= 3 && selCount <= 5
+    && (view.phase === 'discard' || (view.phase === 'draw' && me && !me.firstDrawTaken)));
   if (discBtn) discBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
   if (declBtn) declBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
+  const reshuffleBtn = document.getElementById('btn-claim-reshuffle');
+  if (reshuffleBtn) reshuffleBtn.disabled = !(isMyTurn && view.phase === 'draw' && view.canClaimReshuffle);
 
 
   const modal = document.getElementById('round-modal');
@@ -1717,6 +1748,11 @@ document.getElementById('btn-form-set').onclick = () => {
 };
 document.getElementById('btn-discard').onclick = () => { const [cardId] = [...Engine.selectedCardIds]; Engine.selectedCardIds.clear(); if (cardId) Engine.sendAction({ type: 'DISCARD', cardId }); };
 document.getElementById('btn-declare').onclick = () => { const [cardId] = [...Engine.selectedCardIds]; Engine.selectedCardIds.clear(); if (cardId) Engine.sendAction({ type: 'DECLARE', cardId }); };
+document.getElementById('btn-claim-reshuffle').onclick = () => {
+  if (!latestView || !latestView.canClaimReshuffle) return;
+  Engine.selectedCardIds.clear();
+  Engine.sendAction({ type: 'CLAIM_RESHUFFLE' });
+};
 document.getElementById('btn-sort-suit').onclick = () => {
   if (!latestView) return;
   const order = { hearts: 0, clubs: 1, diamonds: 2, spades: 3, joker: 4 };

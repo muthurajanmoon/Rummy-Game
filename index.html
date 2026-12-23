@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Rummy - Sevens (Online Family Edition)</title>
+<script>
+  (function() {
+    var s = document.createElement('script');
+    s.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/peerjs@1.5.4/dist/peerjs.min.js';
+    document.head.appendChild(s);
+  })();
+</script>
+<style>
+  :root {
+    --bg-felt: #0f3d26;
+    --bg-felt-dark: #092617;
+    --gold: #f5c542;
+    --gold-glow: rgba(245, 197, 66, 0.55);
+    --card-bg: #ffffff;
+    --card-border: #cbd5e1;
+    --red-suit: #dc2626;
+    --black-suit: #0f172a;
+    --joker-suit: #7c3aed;
+    --panel-bg: rgba(15, 23, 42, 0.88);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    background: radial-gradient(circle at center, var(--bg-felt) 0%, var(--bg-felt-dark) 100%);
+    color: #f8fafc; min-height: 100vh; overflow-x: hidden; user-select: none;
+  }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
+    display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .hidden { display: none !important; }
+  .modal-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 16px;
+    padding: 24px; width: 100%; max-width: 500px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+  }
+  h1 { color: var(--gold); font-size: 1.55rem; margin-bottom: 6px; text-align: center; }
+  .subtitle { color: #94a3b8; font-size: 0.85rem; text-align: center; margin-bottom: 16px; }
+  input {
+    width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #475569;
+    background: #0f172a; color: white; font-size: 1rem; margin-bottom: 12px;
+  }
+  button {
+    cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px;
+    font-weight: 600; font-size: 0.88rem; color: white; transition: transform 0.1s, opacity 0.15s;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-green { background: #16a34a; }
+  .btn-blue { background: #2563eb; }
+  .btn-gold { background: #d97706; }
+  .btn-red { background: #dc2626; }
+  .btn-ghost { background: #334155; }
+  .row-gap { display: flex; gap: 8px; margin-bottom: 12px; }
+  .row-gap > * { flex: 1; }
+
+  #score-strip {
+    background: rgba(2, 6, 23, 0.85); border-bottom: 1px solid #334155;
+    padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 8px; font-size: 0.8rem;
+  }
+  .round-badge { background: #334155; padding: 4px 10px; border-radius: 999px; font-weight: 700; color: var(--gold); }
+  .score-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .score-pill { background: #1e293b; border: 1px solid #334155; padding: 3px 8px; border-radius: 6px; }
+  .score-pill.active-turn { border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.4); }
+  .score-pill.unlocked { border-color: var(--gold); box-shadow: 0 0 10px var(--gold-glow); }
+
+  #opponents-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px; }
+  .opponent-box {
+    background: var(--panel-bg); border: 2px solid #334155; border-radius: 12px;
+    padding: 8px 12px; min-width: 155px; max-width: 240px; font-size: 0.8rem;
+  }
+  .opponent-box.turn { border-color: #22c55e; }
+  .opponent-box.unlocked { border-color: var(--gold); box-shadow: 0 0 14px var(--gold-glow); }
+  .opp-header { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+  .mini-melds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .mini-meld-tag { background: #0f172a; border: 1px solid #475569; padding: 2px 5px; border-radius: 4px; font-size: 0.7rem; }
+
+  #table-center { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px; padding: 14px; }
+  .pile-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .pile-label { font-size: 0.75rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.05em; }
+  .card-back {
+    width: 68px; height: 96px; border-radius: 8px;
+    background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 6px, #1d4ed8 6px, #1d4ed8 12px);
+    border: 2px solid #93c5fd; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.82rem; color: white; cursor: pointer;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+  }
+  .card-back.indicator-card {
+    background: repeating-linear-gradient(45deg, #581c87, #581c87 6px, #7e22ce 6px, #7e22ce 12px);
+    border-color: var(--gold); cursor: default;
+  }
+  .empty-pile {
+    width: 68px; height: 96px; border-radius: 8px; border: 2px dashed #475569;
+    display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 0.75rem;
+  }
+  #joker-flash-banner {
+    background: linear-gradient(90deg, #7e22ce, #b45309); color: white; text-align: center;
+    padding: 10px; font-weight: 800; border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
+  }
+  #player-zone { background: rgba(2, 6, 23, 0.75); border-top: 1px solid #334155; padding: 12px; margin-top: 8px; }
+  #status-bar { text-align: center; font-weight: 600; color: #e2e8f0; margin-bottom: 10px; font-size: 0.92rem; }
+  #shown-melds-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 12px; }
+  .shown-meld-group {
+    background: rgba(30, 41, 59, 0.9); border: 1px solid var(--gold); border-radius: 10px;
+    padding: 6px 8px; display: flex; flex-direction: column; align-items: center;
+  }
+  .shown-meld-title { font-size: 0.7rem; color: var(--gold); font-weight: 700; margin-bottom: 4px; text-transform: uppercase; }
+  .shown-meld-cards { display: flex; gap: 4px; }
+  #hand-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 112px; padding: 6px; }
+  .playing-card {
+    width: 64px; height: 92px; background: var(--card-bg); border: 2px solid var(--card-border);
+    border-radius: 8px; padding: 5px; display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer; position: relative; box-shadow: 0 4px 8px rgba(0,0,0,0.35); transition: transform 0.14s;
+  }
+  .playing-card.selected { transform: translateY(-14px); border-color: #22c55e; box-shadow: 0 10px 18px rgba(34,197,94,0.45); }
+  .playing-card.mini { width: 44px; height: 64px; padding: 3px; cursor: default; }
+  .suit-hearts, .suit-diamonds { color: var(--red-suit); }
+  .suit-clubs, .suit-spades { color: var(--black-suit); }
+  .suit-joker { color: var(--joker-suit); }
+  .card-top { font-weight: 800; font-size: 0.92rem; line-height: 1; }
+  .card-center { font-size: 1.4rem; text-align: center; line-height: 1; }
+  .playing-card.mini .card-top { font-size: 0.7rem; }
+  .playing-card.mini .card-center { font-size: 1rem; }
+  .wild-badge {
+    position: absolute; bottom: 2px; right: 3px; background: #fef08a; color: #854d0e;
+    font-size: 0.58rem; font-weight: 800; padding: 1px 3px; border-radius: 3px;
+  }
+  #action-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+  .lobby-list { list-style: none; margin: 10px 0; max-height: 180px; overflow-y: auto; }
+  .lobby-list li {
+    background: #0f172a; padding: 8px 12px; border-radius: 8px; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.85rem; }
+  th, td { border-bottom: 1px solid #334155; padding: 8px; text-align: left; }
+  th { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div id="lobby-overlay" class="overlay">
+  <div class="modal-card">
+    <h1>RUMMY - SEVENS</h1>
+    <p class="subtitle">7 Rounds • 3 Decks • Hidden Indicator • Online Family Room</p>
+    <div id="setup-step">
+      <input id="player-name-input" type="text" placeholder="Enter your name (e.g. Dad, Maya)" maxlength="16" />
+      <div class="row-gap"><button id="btn-create-room" class="btn-green">Create Room (Host)</button></div>
+      <div class="row-gap">
+        <input id="room-code-input" type="text" placeholder="Room Code" style="margin-bottom:0; text-transform:uppercase;" />
+        <button id="btn-join-room" class="btn-blue">Join Room</button>
+      </div>
+      <p id="lobby-error" style="color:#f87171; font-size:0.82rem; margin-top:6px;"></p>
+    </div>
+    <div id="waiting-room" class="hidden">
+      <div style="background:#0f172a; padding:10px; border-radius:8px; text-align:center; margin-bottom:10px;">
+        <span style="color:#94a3b8; font-size:0.8rem;">SHARE ROOM CODE:</span><br/>
+        <strong id="display-room-code" style="font-size:1.4rem; color:var(--gold); letter-spacing:2px;"></strong>
+      </div>
+      <ul id="lobby-player-list" class="lobby-list"></ul>
+      <div id="host-controls" class="row-gap hidden">
+        <button id="btn-add-bot" class="btn-ghost">+ Add Bot</button>
+        <button id="btn-start-match" class="btn-green">Start 7-Round Match</button>
+      </div>
+      <p id="guest-wait-msg" class="subtitle hidden">Waiting for host to start the match...</p>
+    </div>
+  </div>
+</div>
+
+<div id="round-modal" class="overlay hidden">
+  <div class="modal-card">
+    <h1 id="round-modal-title">Round 1 Complete</h1>
+    <p id="round-modal-sub" class="subtitle"></p>
+    <table>
+      <thead><tr><th>Player</th><th>Base</th><th>Mult</th><th>Total</th></tr></thead>
+      <tbody id="round-score-tbody"></tbody>
+    </table>
+    <div id="host-next-round-wrap" class="row-gap hidden">
+      <button id="btn-next-round" class="btn-green">Start Next Round</button>
+    </div>
+    <p id="guest-next-msg" class="subtitle hidden">Waiting for host to start next round...</p>
+  </div>
+</div>
+
+<div id="game-app" class="hidden">
+  <div id="score-strip">
+    <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
+    <div id="score-pills-container" class="score-pills"></div>
+  </div>
+  <div id="joker-flash-banner" class="hidden"></div>
+  <div id="opponents-bar"></div>
+  <div id="table-center">
+        <div class="pile-slot">
+      <span class="pile-label">Indicator</span>
+      <div id="indicator-slot" class="card-back indicator-card">HIDDEN</div>
+    </div>
+
+    <div class="pile-slot">
+      <span class="pile-label">Deck (<span id="deck-count-label">0</span>)</span>
+      <div id="closed-deck-btn" class="card-back">DRAW</div>
+    </div>
+    <div class="pile-slot">
+      <span class="pile-label">Discard</span>
+      <div id="discard-slot" class="empty-pile">EMPTY</div>
+    </div>
+  </div>
+  <div id="player-zone">
+    <div id="status-bar">Waiting for game...</div>
+    <div id="shown-melds-area"></div>
+    <div id="hand-container"></div>
+    <div id="action-controls">
+      <button id="btn-sort-suit" class="btn-ghost">Sort Suit</button>
+      <button id="btn-sort-rank" class="btn-ghost">Sort Rank</button>
+      <button id="btn-move-left" class="btn-ghost">◀ Move</button>
+      <button id="btn-move-right" class="btn-ghost">Move ▶</button>
+      <button id="btn-form-set" class="btn-blue" disabled>Form Set</button>
+      <button id="btn-discard" class="btn-red" disabled>Discard</button>
+      <button id="btn-declare" class="btn-green" disabled>Declare</button>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const SUITS = ['hearts', 'clubs', 'diamonds', 'spades'];
+const SUIT_SYMBOLS = { hearts: '♥', clubs: '♣', diamonds: '♦', spades: '♠', joker: '★' };
+const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+const RANK_LABELS = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const VALID_PATTERNS = [[3,3,3,4], [5,5,3], [4,4,5]];
+function rankLabel(r) { return RANK_LABELS[r] || String(r); }
+
+function cardPointValue(card, additionalRank) {
+  if (card.isPrintedJoker) return 0;
+  if (additionalRank !== null && card.rank === additionalRank) return 0;
+  return card.rank >= 11 ? 10 : card.rank;
+}
+
+function isWildForPlayer(card, player, additionalRank) {
+  if (card.isPrintedJoker) return true;
+  return Boolean(player && player.hasUnlocked && additionalRank !== null && card.rank === additionalRank);
+}
+
+function validateMeld(cards, player, additionalRank) {
+  const n = cards.length;
+  if (n < 3 || n > 5) return { valid: false };
+
+  // 1. Pure REAL (0 printed jokers; additional-joker cards used in their natural rank/suit stay pure)
+  const hasPrintedJoker = cards.some(c => c.isPrintedJoker);
+  if (!hasPrintedJoker) {
+    const suit = cards[0].suit;
+    if (cards.every(c => c.suit === suit)) {
+      const modes = [
+        cards.map(c => c.rank),
+        cards.map(c => (c.rank === 14 ? 1 : c.rank))
+      ];
+      for (const rList of modes) {
+        if (new Set(rList).size === n && Math.max(...rList) - Math.min(...rList) === n - 1) {
+          return { valid: true, type: 'real' };
+        }
+      }
+    }
+  }
+
+  const wilds = cards.filter(c => isWildForPlayer(c, player, additionalRank));
+  const naturals = cards.filter(c => !isWildForPlayer(c, player, additionalRank));
+  const wCount = wilds.length;
+
+  // 2. JAPAN: 3 Printed Jokers OR 3 identical natural cards (same rank + suit, 3 distinct decks, 0 wilds)
+  if (n === 3) {
+    if (cards.every(c => c.isPrintedJoker)) {
+      return { valid: true, type: 'japan' };
+    }
+    if (wCount === 0 && naturals.length === 3) {
+      const first = naturals[0];
+      if (naturals.every(c => c.rank === first.rank && c.suit === first.suit) &&
+          new Set(naturals.map(c => c.deckId)).size === 3) {
+        return { valid: true, type: 'japan' };
+      }
+    }
+  }
+
+  // 3. All-wild melds (0 natural cards)
+  if (naturals.length === 0) {
+    const addJokers = cards.filter(c => !c.isPrintedJoker);
+    if (n >= 3 && n <= 4 && addJokers.length >= 2 &&
+        new Set(addJokers.map(c => c.suit)).size === addJokers.length) {
+      return { valid: true, type: 'paral' };
+    }
+    if (n >= 3 && n <= 5) return { valid: true, type: 'duplicate' };
+    return { valid: false };
+  }
+
+  // 4. PARAL: 3..4 cards, all naturals share SAME rank and DIFFERENT suits, any number of wilds
+  if (n >= 3 && n <= 4) {
+    const targetRank = naturals[0].rank;
+    if (naturals.every(c => c.rank === targetRank) &&
+        new Set(naturals.map(c => c.suit)).size === naturals.length) {
+      return { valid: true, type: 'paral' };
+    }
+  }
+
+  // 5. DUPLICATE: consecutive single-suit sequence with 1 or more wilds (no cap on wild count)
+  if (wCount >= 1) {
+    const suit = naturals[0].suit;
+    if (naturals.every(c => c.suit === suit)) {
+      const modes = [
+        naturals.map(c => c.rank),
+        naturals.map(c => (c.rank === 14 ? 1 : c.rank))
+      ];
+      for (const rList of modes) {
+        if (new Set(rList).size !== rList.length) continue;
+        const minR = Math.min(...rList), maxR = Math.max(...rList);
+        if (maxR - minR <= n - 1 && Math.max(1, maxR - n + 1) <= Math.min(14 - n + 1, minR)) {
+          return { valid: true, type: 'duplicate' };
+        }
+      }
+    }
+  }
+
+  return { valid: false };
+}
+
+
+function checkGateOrder(types) {
+  if (types.length < 3 || types.length > 4) return false;
+  if (types[0] !== 'real' && types[0] !== 'japan') return false;
+  if (!['real', 'japan', 'duplicate'].includes(types[1])) return false;
+  return true;
+}
+
+function findValidDeclarationSplit(cards, player, additionalRank) {
+  if (cards.length !== 13) return null;
+  function combos(arr, k) {
+    const res = [];
+    (function bt(start, cur) {
+      if (cur.length === k) { res.push([...cur]); return; }
+      for (let i = start; i <= arr.length - (k - cur.length); i++) {
+        cur.push(arr[i]); bt(i + 1, cur); cur.pop();
+      }
+    })(0, []);
+    return res;
+  }
+  function search(rem, pat, idx, melds, types) {
+    if (idx === pat.length) {
+      return checkGateOrder(types) ? melds.map((m, i) => ({ type: types[i], cards: m })) : null;
+    }
+    for (const grp of combos(rem, pat[idx])) {
+      const chk = validateMeld(grp, player, additionalRank);
+      if (!chk.valid) continue;
+      if (idx === 0 && chk.type !== 'real' && chk.type !== 'japan') continue;
+      if (idx === 1 && !['real', 'japan', 'duplicate'].includes(chk.type)) continue;
+      const ids = new Set(grp.map(c => c.uid));
+      const ans = search(rem.filter(c => !ids.has(c.uid)), pat, idx + 1, [...melds, grp], [...types, chk.type]);
+      if (ans) return ans;
+    }
+    return null;
+  }
+  for (const pat of VALID_PATTERNS) {
+    const res = search(cards, pat, 0, [], []);
+    if (res) return res;
+  }
+  return null;
+}
+
+function findFirstValidCombo(pool, size, player, additionalRank) {
+  let fallback = null;
+  function dfs(start, cur) {
+    if (cur.length === size) {
+      const chk = validateMeld(cur, player, additionalRank);
+      if (chk.valid) {
+        if (chk.type === 'real' || chk.type === 'japan') return { type: chk.type, cards: [...cur] };
+        if (!fallback) fallback = { type: chk.type, cards: [...cur] };
+      }
+      return null;
+    }
+    for (let i = start; i <= pool.length - (size - cur.length); i++) {
+      cur.push(pool[i]);
+      const hit = dfs(i + 1, cur);
+      if (hit) return hit;
+      cur.pop();
+    }
+    return null;
+  }
+  return dfs(0, []) || fallback;
+}
+
+function handHasOriginal(cards, player) {
+  for (const size of Array.of(3, 4, 5)) {
+    if (cards.length < size) continue;
+    const found = findFirstValidCombo(cards, size, player, null);
+    if (found && (found.type === 'real' || found.type === 'japan')) return true;
+  }
+  return false;
+}
+
+function triggerUnlock(player) {
+  if (player.hasUnlocked) return;
+  player.hasUnlocked = true;
+  player.glow = true;
+  player.jokerFlash = true;
+  setTimeout(() => {
+    player.jokerFlash = false;
+    Engine.broadcastState();
+  }, 10000);
+}
+
+
+function calculatePlayerPenalty(player, handCards, shownMelds, additionalRank) {
+  const combined = [...shownMelds];
+  let pool = [...handCards];
+  for (const size of Array.of(5, 4, 3)) {
+    while (pool.length >= size) {
+      const m = findFirstValidCombo(pool, size, player, additionalRank);
+      if (!m) break;
+      combined.push(m);
+      const ids = new Set(m.cards.map(c => c.uid));
+      pool = pool.filter(c => !ids.has(c.uid));
+    }
+  }
+  if (!combined.some(m => m.type === 'real' || m.type === 'japan')) {
+    return handCards.reduce((sum, c) => sum + cardPointValue(c, additionalRank), 0);
+  }
+  const originals = combined.filter(m => m.type === 'real' || m.type === 'japan');
+  const duplicates = combined.filter(m => m.type === 'duplicate');
+  const parals = combined.filter(m => m.type === 'paral');
+  const ordered = [];
+  if (originals.length > 0) ordered.push(originals.shift());
+  if (originals.length > 0) ordered.push(originals.shift());
+  else if (duplicates.length > 0) ordered.push(duplicates.shift());
+  const rest = [...originals, ...duplicates, ...parals];
+  while (ordered.length < 4 && rest.length > 0) ordered.push(rest.shift());
+
+  const exempt = new Set();
+  for (let i = 0; i < ordered.length; i++) {
+    if (i === 1 && !['real', 'japan', 'duplicate'].includes(ordered[i].type)) break;
+    if (i > 1 && ordered.length < 2) break;
+    ordered[i].cards.forEach(c => exempt.add(c.uid));
+  }
+  return handCards.filter(c => !exempt.has(c.uid)).reduce((sum, c) => sum + cardPointValue(c, additionalRank), 0);
+}
+const Engine = {
+  isHost: false,
+  peer: null,
+  connections: {},
+  hostConn: null,
+  myPeerId: null,
+  myName: '',
+  selectedCardIds: new Set(),
+  state: {
+    started: false, roundIndex: 1, roundsTotal: 7, currentSeat: 0, phase: 'draw',
+    indicator: null, additionalRank: null, deck: [], discard: [], players: [],
+    roundOver: false, roundWinner: null, roundSummary: [], matchOver: false
+  },
+  buildDeck() {
+    const deck = [];
+    let uid = 1;
+    for (let d = 0; d < 3; d++) {
+      for (const suit of SUITS) {
+        for (const rank of RANKS) {
+          deck.push({ uid: uid++, rank, suit, deckId: d, isPrintedJoker: false });
+        }
+      }
+      for (let j = 0; j < 3; j++) {
+        deck.push({ uid: uid++, rank: 0, suit: 'joker', deckId: d, isPrintedJoker: true });
+      }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+  },
+  startRound(roundIdx) {
+    const s = this.state;
+    s.roundIndex = roundIdx; s.roundOver = false; s.roundWinner = null; s.roundSummary = [];
+    s.phase = 'draw'; s.currentSeat = (roundIdx - 1) % s.players.length;
+    const full = this.buildDeck();
+    const indicator = full.splice(Math.floor(Math.random() * full.length), 1)[0];
+    s.indicator = indicator;
+    s.additionalRank = indicator.isPrintedJoker ? 14 : indicator.rank;
+    for (const p of s.players) {
+      p.hand = full.splice(0, 13);
+      p.hasUnlocked = false; p.glow = false; p.shown = []; p.jokerFlash = false;
+      if (handHasOriginal(p.hand, p)) {
+        triggerUnlock(p);
+      }
+    }
+    // Place the exact top card from the closed deck face-up on the discard pile before P1 plays
+    const openingDiscard = full.pop();
+    s.deck = full;
+    s.discard = openingDiscard ? [openingDiscard] : [];
+    this.broadcastState();
+    this.scheduleBotIfNeeded();
+  },
+  canPickupDiscard(player) {
+    const s = this.state;
+    if (!s.discard.length) return false;
+    if (player.hasUnlocked) return true;
+    const top = s.discard[s.discard.length - 1];
+    const pool = [...player.hand, top];
+    for (const size of Array.of(3, 4, 5)) {
+      if (pool.length < size) continue;
+      if (this.containsRealOrJapanWithCard(pool, size, top, player)) return true;
+    }
+    return false;
+  },
+  containsRealOrJapanWithCard(pool, size, mustIncludeCard, player) {
+    function dfs(start, cur) {
+      if (cur.length === size) {
+        if (!cur.some(c => c.uid === mustIncludeCard.uid)) return false;
+        const chk = validateMeld(cur, player, null);
+        return chk.valid && (chk.type === 'real' || chk.type === 'japan');
+      }
+      for (let i = start; i <= pool.length - (size - cur.length); i++) {
+        cur.push(pool[i]);
+        if (dfs(i + 1, cur)) return true;
+        cur.pop();
+      }
+      return false;
+    }
+    return dfs(0, []);
+  },
+  handleAction(seat, action) {
+    const s = this.state;
+    if (s.roundOver || s.matchOver) return;
+    const player = s.players[seat];
+    if (!player) return;
+
+    // Allow recalling/rearranging shown melds at ANY time
+    if (action.type === 'RECALL_MELD') {
+      const mIdx = action.meldIndex;
+      if (mIdx >= 0 && mIdx < player.shown.length) {
+        const removed = player.shown.splice(mIdx, 1)[0];
+        player.hand.push(...removed.cards);
+        this.broadcastState();
+      }
+      return;
+    }
+if (action.type === 'FORM_SET') {
+      const sel = player.hand.filter(c => action.cardIds.includes(c.uid));
+      const chk = validateMeld(sel, player, s.additionalRank);
+      if (!chk.valid || player.shown.length >= 4 || player.hand.length - sel.length < 1) return;
+      if (player.shown.length === 0 && chk.type !== 'real' && chk.type !== 'japan') return;
+      if (player.shown.length === 1 && !['real', 'japan', 'duplicate'].includes(chk.type)) return;
+      const ids = new Set(sel.map(c => c.uid));
+      player.hand = player.hand.filter(c => !ids.has(c.uid));
+      player.shown.push({ type: chk.type, cards: sel });
+      if (!player.hasUnlocked && (chk.type === 'real' || chk.type === 'japan')) {
+        triggerUnlock(player);
+      }
+      this.broadcastState();
+      return;
+    }
+
+    if (s.currentSeat !== seat) return;
+
+    if (action.type === 'DRAW_DECK' && s.phase === 'draw') {
+      if (!s.deck.length) {
+        s.deck = [...s.discard];
+        for (let i = s.deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [s.deck[i], s.deck[j]] = [s.deck[j], s.deck[i]];
+        }
+        s.discard = [];
+      }
+      if (s.deck.length) {
+        player.hand.push(s.deck.pop());
+        s.phase = 'discard';
+        this.broadcastState();
+      }
+    } else if (action.type === 'DRAW_DISCARD' && s.phase === 'draw' && this.canPickupDiscard(player)) {
+      player.hand.push(s.discard.pop());
+      s.phase = 'discard';
+      this.broadcastState();
+    } else if (action.type === 'FORM_SET' && s.phase === 'discard') {
+      const sel = player.hand.filter(c => action.cardIds.includes(c.uid));
+      const chk = validateMeld(sel, player, s.additionalRank);
+      if (!chk.valid || player.shown.length >= 4 || player.hand.length - sel.length < 1) return;
+      if (player.shown.length === 0 && chk.type !== 'real' && chk.type !== 'japan') return;
+      if (player.shown.length === 1 && !['real', 'japan', 'duplicate'].includes(chk.type)) return;
+      const ids = new Set(sel.map(c => c.uid));
+      player.hand = player.hand.filter(c => !ids.has(c.uid));
+      player.shown.push({ type: chk.type, cards: sel });
+      if (!player.hasUnlocked && (chk.type === 'real' || chk.type === 'japan')) {
+        triggerUnlock(player);
+      }
+      this.broadcastState();
+    } else if (action.type === 'DISCARD' && s.phase === 'discard') {
+      const idx = player.hand.findIndex(c => c.uid === action.cardId);
+      if (idx === -1 || player.hand[idx].isPrintedJoker || player.hand.length <= 1) return;
+      s.discard.push(player.hand.splice(idx, 1)[0]);
+      if (!player.hasUnlocked) {
+        const allCards = [...player.hand, ...player.shown.flatMap(m => m.cards)];
+        if (handHasOriginal(allCards, player)) {
+          triggerUnlock(player);
+        }
+      }
+      s.currentSeat = (s.currentSeat + 1) % s.players.length;
+      s.phase = 'draw';
+      this.broadcastState();
+      this.scheduleBotIfNeeded();
+       } else if (action.type === 'DECLARE' && s.phase === 'discard') {
+      const idx = player.hand.findIndex(c => c.uid === action.cardId);
+      if (idx === -1 || player.hand[idx].isPrintedJoker) return;
+      const finalDiscard = player.hand[idx];
+      const rem = player.hand.filter((_, i) => i !== idx);
+      const full13 = [...player.shown.flatMap(m => m.cards), ...rem];
+      if (full13.length !== 13) return;
+
+      // Temporarily mark unlocked if hand contains a pure Real/Japan so additional jokers work on same-turn declare
+      const evalPlayer = { ...player, hasUnlocked: player.hasUnlocked || handHasOriginal(full13, player) };
+      const split = findValidDeclarationSplit(full13, evalPlayer, s.additionalRank);
+      if (!split) return;
+
+      player.hasUnlocked = true;
+      player.glow = true;
+      player.hand = [];
+      player.shown = split;
+      s.discard.push(finalDiscard);
+      this.finishRound(seat);
+    }
+  },
+  finishRound(winnerSeat) {
+    const s = this.state;
+    s.roundOver = true; s.roundWinner = winnerSeat;
+    const mult = (s.roundIndex === 1 || s.roundIndex === 7) ? 2 : 1;
+    s.roundSummary = s.players.map(p => {
+      const basePts = p.seat === winnerSeat ? 0 : calculatePlayerPenalty(p, p.hand, p.shown, s.additionalRank);
+      const finalPts = basePts * mult;
+      p.totalScore += finalPts;
+      return { seat: p.seat, name: p.name, basePts, mult, finalPts, totalScore: p.totalScore };
+    });
+    if (s.roundIndex >= s.roundsTotal) s.matchOver = true;
+    this.broadcastState();
+  },
+  scheduleBotIfNeeded() {
+    const s = this.state;
+    if (!this.isHost || s.roundOver || s.matchOver) return;
+    const curr = s.players[s.currentSeat];
+    if (!curr || (!curr.isBot && curr.connected)) return;
+    setTimeout(() => {
+      if (s.roundOver || s.currentSeat !== curr.seat) return;
+      this.handleAction(curr.seat, { type: this.canPickupDiscard(curr) ? 'DRAW_DISCARD' : 'DRAW_DECK' });
+      setTimeout(() => {
+        if (s.roundOver || s.currentSeat !== curr.seat || s.phase !== 'discard') return;
+        if (!curr.hasUnlocked) {
+          const orig = findFirstValidCombo(curr.hand, 3, curr, s.additionalRank);
+          if (orig && (orig.type === 'real' || orig.type === 'japan') && curr.hand.length > 4) {
+            this.handleAction(curr.seat, { type: 'FORM_SET', cardIds: orig.cards.map(c => c.uid) });
+          }
+        }
+        for (const c of curr.hand) {
+          if (c.isPrintedJoker) continue;
+          const rem = curr.hand.filter(x => x.uid !== c.uid);
+          const full13 = [...curr.shown.flatMap(m => m.cards), ...rem];
+          if (full13.length === 13 && findValidDeclarationSplit(full13, curr, s.additionalRank)) {
+            this.handleAction(curr.seat, { type: 'DECLARE', cardId: c.uid });
+            return;
+          }
+        }
+        const discardable = curr.hand.filter(c => !c.isPrintedJoker)
+          .sort((a, b) => cardPointValue(b, s.additionalRank) - cardPointValue(a, s.additionalRank));
+        const pick = discardable[0] || curr.hand[0];
+        if (pick) this.handleAction(curr.seat, { type: 'DISCARD', cardId: pick.uid });
+      }, 650);
+    }, 650);
+  },
+
+  serializeForSeat(targetSeat) {
+    const s = this.state, p = s.players[targetSeat];
+    const canKnow = p && (p.hasUnlocked || s.roundOver);
+    return {
+      started: s.started, roundIndex: s.roundIndex, roundsTotal: s.roundsTotal,
+      currentSeat: s.currentSeat, phase: s.phase,
+      indicator: canKnow ? s.indicator : null,
+      additionalRank: canKnow ? s.additionalRank : null,
+      deckCount: s.deck.length, topDiscard: s.discard[s.discard.length - 1] || null,
+      canPickupDiscard: p && s.currentSeat === targetSeat && s.phase === 'draw' ? this.canPickupDiscard(p) : false,
+      mySeat: targetSeat, myHand: p ? p.hand : [],
+      players: s.players.map(pl => ({
+        seat: pl.seat, name: pl.name, isBot: pl.isBot, connected: pl.connected,
+        handCount: pl.hand.length, totalScore: pl.totalScore, hasUnlocked: pl.hasUnlocked,
+        glow: pl.glow, shown: pl.shown, jokerFlash: pl.seat === targetSeat ? pl.jokerFlash : false
+      })),
+      roundOver: s.roundOver, roundWinner: s.roundWinner, roundSummary: s.roundSummary, matchOver: s.matchOver
+    };
+  },
+  broadcastState() {
+    if (!this.isHost) return;
+    const host = this.state.players.find(p => p.peerId === this.myPeerId);
+    if (host) renderView(this.serializeForSeat(host.seat));
+    for (const p of this.state.players) {
+      if (p.peerId && p.peerId !== this.myPeerId && this.connections[p.peerId]) {
+        this.connections[p.peerId].send({ type: 'STATE_UPDATE', payload: this.serializeForSeat(p.seat) });
+      }
+    }
+  },
+  sendAction(action) {
+    if (this.isHost) {
+      const me = this.state.players.find(p => p.peerId === this.myPeerId);
+      if (me) this.handleAction(me.seat, action);
+    } else if (this.hostConn) this.hostConn.send({ type: 'PLAYER_ACTION', action });
+  }
+};
+let latestView = null;
+let localHandOrder = [];
+
+function createCardElement(card, opts = {}) {
+  const div = document.createElement('div');
+  div.className = 'playing-card'
+    + (opts.mini ? ' mini' : '')
+    + (opts.selected ? ' selected' : '')
+    + ' ' + (card.isPrintedJoker ? 'suit-joker' : `suit-${card.suit}`);
+  const label = card.isPrintedJoker ? 'JKR' : rankLabel(card.rank);
+  const sym = card.isPrintedJoker ? '★' : SUIT_SYMBOLS[card.suit];
+  div.innerHTML = `<div class="card-top">${label} ${sym}</div><div class="card-center">${sym}</div>${opts.isWild ? '<span class="wild-badge">WILD</span>' : ''}`;
+  if (opts.onClick) div.onclick = opts.onClick;
+  return div;
+}
+
+function renderView(view) {
+  latestView = view;
+  const lobbyEl = document.getElementById('lobby-overlay');
+  const appEl = document.getElementById('game-app');
+
+  if (!view.started) {
+    if (lobbyEl) lobbyEl.classList.remove('hidden');
+    if (appEl) appEl.classList.add('hidden');
+    const ul = document.getElementById('lobby-player-list');
+    if (ul) {
+      ul.innerHTML = '';
+      view.players.forEach(p => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>Seat ${p.seat + 1}: <strong>${p.name}</strong> ${p.isBot ? '🤖' : ''}</span><span>${p.connected || p.isBot ? '🟢 Ready' : '🔴 Offline'}</span>`;
+        ul.appendChild(li);
+      });
+    }
+    return;
+  }
+
+  if (lobbyEl) lobbyEl.classList.add('hidden');
+  if (appEl) appEl.classList.remove('hidden');
+
+  const me = view.players[view.mySeat];
+  const isMyTurn = view.currentSeat === view.mySeat && !view.roundOver;
+  const multText = (view.roundIndex === 1 || view.roundIndex === 7) ? ' (2x Multiplier)' : '';
+  const badgeEl = document.getElementById('round-indicator-badge');
+  if (badgeEl) badgeEl.textContent = `Round ${view.roundIndex} / ${view.roundsTotal}${multText}`;
+
+  const pills = document.getElementById('score-pills-container');
+  if (pills) {
+    pills.innerHTML = '';
+    view.players.forEach(p => {
+      const d = document.createElement('div');
+      d.className = 'score-pill' + (p.seat === view.currentSeat ? ' active-turn' : '') + (p.glow ? ' unlocked' : '');
+      d.textContent = `${p.name}: ${p.totalScore} pts ${p.glow ? '✨' : ''}`;
+      pills.appendChild(d);
+    });
+  }
+
+  const bannerEl = document.getElementById('joker-flash-banner');
+  if (bannerEl) bannerEl.classList.add('hidden');
+
+  const oppBar = document.getElementById('opponents-bar');
+  if (oppBar) {
+    oppBar.innerHTML = '';
+    view.players.forEach(p => {
+      if (p.seat === view.mySeat) return;
+      const box = document.createElement('div');
+      box.className = 'opponent-box' + (p.seat === view.currentSeat ? ' turn' : '') + (p.glow ? ' unlocked' : '');
+      box.innerHTML = `<div class="opp-header"><span>${p.name} ${p.isBot ? '🤖' : (!p.connected ? '⚠️' : '')}</span><span>${p.handCount} 🂠</span></div><div style="font-size:0.72rem;color:#94a3b8;">${p.hasUnlocked ? '🔓 Unlocked' : '🔒 Locked'} • Total: ${p.totalScore}</div>`;
+      if (p.shown && p.shown.length) {
+        const mm = document.createElement('div');
+        mm.className = 'mini-melds';
+        p.shown.forEach(m => {
+          const tag = document.createElement('span');
+          tag.className = 'mini-meld-tag';
+          tag.textContent = `${m.type.toUpperCase()} (${m.cards.length})`;
+          mm.appendChild(tag);
+        });
+        box.appendChild(mm);
+      }
+      oppBar.appendChild(box);
+    });
+  }
+  const indSlot = document.getElementById('indicator-slot');
+  if (indSlot) {
+    if (view.indicator) {
+      const cardEl = createCardElement(view.indicator, { isWild: true });
+      cardEl.id = 'indicator-slot';
+      indSlot.replaceWith(cardEl);
+    } else if (!indSlot.classList.contains('card-back')) {
+      const back = document.createElement('div');
+      back.id = 'indicator-slot';
+      back.className = 'card-back indicator-card';
+      back.textContent = 'HIDDEN';
+      indSlot.replaceWith(back);
+    }
+  }
+
+  const deckLabel = document.getElementById('deck-count-label');
+  if (deckLabel) deckLabel.textContent = view.deckCount;
+
+  const dSlot = document.getElementById('discard-slot');
+  if (dSlot) {
+    dSlot.innerHTML = '';
+    if (view.topDiscard) {
+      dSlot.className = '';
+      const dc = createCardElement(view.topDiscard, {
+        onClick: () => {
+          if (isMyTurn && view.phase === 'draw' && view.canPickupDiscard) {
+            Engine.sendAction({ type: 'DRAW_DISCARD' });
+          }
+        }
+      });
+      if (isMyTurn && view.phase === 'draw' && view.canPickupDiscard) dc.style.borderColor = '#22c55e';
+      dSlot.appendChild(dc);
+    } else {
+      dSlot.className = 'empty-pile';
+      dSlot.textContent = 'EMPTY';
+    }
+  }
+
+  const active = view.players[view.currentSeat];
+  const statusEl = document.getElementById('status-bar');
+  if (statusEl) {
+    statusEl.textContent = isMyTurn
+      ? (view.phase === 'draw' ? `YOUR TURN — Draw from Deck${view.canPickupDiscard ? ' or Discard' : ''}` : 'YOUR TURN — Form Set, Discard, or Declare')
+      : `Waiting for ${active ? active.name : 'player'} (${view.phase})...`;
+  }
+
+  const shownArea = document.getElementById('shown-melds-area');
+  if (shownArea) {
+    shownArea.innerHTML = '';
+    if (me) me.shown.forEach((m, i) => {
+      const grp = document.createElement('div');
+      grp.className = 'shown-meld-group';
+      grp.style.cursor = 'pointer';
+      grp.innerHTML = `<div class="shown-meld-title">Meld ${i + 1}: ${m.type} (Click to Rearrange)</div>`;
+      const row = document.createElement('div');
+      row.className = 'shown-meld-cards';
+      m.cards.forEach(c => row.appendChild(createCardElement(c, { mini: true, isWild: isWildForPlayer(c, me, view.additionalRank) })));
+      grp.appendChild(row);
+      grp.onclick = () => { if (!view.roundOver) Engine.sendAction({ type: 'RECALL_MELD', meldIndex: i }); };
+      shownArea.appendChild(grp);
+    });
+  }
+
+  const ids = new Set(view.myHand.map(c => c.uid));
+  localHandOrder = localHandOrder.filter(id => ids.has(id));
+  view.myHand.forEach(c => { if (!localHandOrder.includes(c.uid)) localHandOrder.push(c.uid); });
+  const ordered = localHandOrder.map(id => view.myHand.find(c => c.uid === id)).filter(Boolean);
+
+  const handDiv = document.getElementById('hand-container');
+  if (handDiv) {
+    handDiv.innerHTML = '';
+    ordered.forEach(c => {
+      handDiv.appendChild(createCardElement(c, {
+        selected: Engine.selectedCardIds.has(c.uid),
+        isWild: isWildForPlayer(c, me, view.additionalRank),
+        onClick: () => {
+          if (Engine.selectedCardIds.has(c.uid)) Engine.selectedCardIds.delete(c.uid);
+          else Engine.selectedCardIds.add(c.uid);
+          renderView(latestView);
+        }
+      }));
+    });
+  }
+
+  const selCount = Engine.selectedCardIds.size;
+  const formBtn = document.getElementById('btn-form-set');
+  const discBtn = document.getElementById('btn-discard');
+  const declBtn = document.getElementById('btn-declare');
+  if (formBtn) formBtn.disabled = !(!view.roundOver && selCount >= 3 && selCount <= 5);
+  if (discBtn) discBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
+  if (declBtn) declBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
+
+
+  const modal = document.getElementById('round-modal');
+  if (modal) {
+    if (view.roundOver) {
+      modal.classList.remove('hidden');
+      const win = view.players[view.roundWinner];
+      document.getElementById('round-modal-title').textContent = view.matchOver ? '🏆 Match Over' : `Round ${view.roundIndex} Complete`;
+      document.getElementById('round-modal-sub').textContent = `Winner: ${win ? win.name : 'None'} (0 pts)`;
+      const tbody = document.getElementById('round-score-tbody');
+      tbody.innerHTML = '';
+      [...view.roundSummary].sort((a, b) => a.totalScore - b.totalScore).forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r.name}</td><td>${r.basePts}</td><td>${r.mult}x</td><td><strong>${r.totalScore}</strong></td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('host-next-round-wrap').classList.toggle('hidden', !(Engine.isHost && !view.matchOver));
+      document.getElementById('guest-next-msg').classList.toggle('hidden', Engine.isHost && !view.matchOver);
+      if (view.matchOver) document.getElementById('guest-next-msg').textContent = 'Lowest total score wins!';
+    } else {
+      modal.classList.add('hidden');
+    }
+  }
+}
+
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+document.getElementById('btn-create-room').onclick = () => {
+  const name = document.getElementById('player-name-input').value.trim() || 'Host';
+  Engine.myName = name; Engine.isHost = true;
+  const code = genCode(), peerId = 'RUMMY7-' + code;
+  const peer = new Peer(peerId); Engine.peer = peer;
+  peer.on('open', id => {
+    Engine.myPeerId = id;
+    Engine.state.players.push({ seat: 0, peerId: id, name, isBot: false, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
+    document.getElementById('setup-step').classList.add('hidden');
+    document.getElementById('waiting-room').classList.remove('hidden');
+    document.getElementById('host-controls').classList.remove('hidden');
+    document.getElementById('display-room-code').textContent = code;
+    Engine.broadcastState();
+  });
+  peer.on('connection', conn => {
+    conn.on('data', msg => {
+      if (msg.type === 'JOIN_REQUEST') {
+        const s = Engine.state;
+        const existing = s.players.find(p => !p.isBot && p.name.toLowerCase() === msg.name.toLowerCase());
+        if (existing) { existing.peerId = conn.peer; existing.connected = true; Engine.connections[conn.peer] = conn; Engine.broadcastState(); return; }
+        if (s.players.length >= 8 || (s.started && !s.roundOver)) { conn.send({ type: 'JOIN_REJECTED', reason: 'Room full or round in progress.' }); return; }
+        const maxScore = s.players.length ? Math.max(...s.players.map(p => p.totalScore)) : 0;
+        s.players.push({ seat: s.players.length, peerId: conn.peer, name: msg.name, isBot: false, connected: true, hand: [], totalScore: maxScore, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
+        Engine.connections[conn.peer] = conn;
+        Engine.broadcastState();
+      } else if (msg.type === 'PLAYER_ACTION') {
+        const p = Engine.state.players.find(pl => pl.peerId === conn.peer);
+        if (p) Engine.handleAction(p.seat, msg.action);
+      }
+    });
+    conn.on('close', () => {
+      const p = Engine.state.players.find(pl => pl.peerId === conn.peer);
+      if (p) { p.connected = false; delete Engine.connections[conn.peer]; Engine.broadcastState(); Engine.scheduleBotIfNeeded(); }
+    });
+  });
+  peer.on('error', err => { document.getElementById('lobby-error').textContent = 'Connection error: ' + err.message; });
+};
+
+document.getElementById('btn-join-room').onclick = () => {
+  const name = document.getElementById('player-name-input').value.trim() || 'Player';
+  const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+  if (!code) { document.getElementById('lobby-error').textContent = 'Enter a room code.'; return; }
+  Engine.myName = name; Engine.isHost = false;
+  const peer = new Peer(); Engine.peer = peer;
+  peer.on('open', id => {
+    Engine.myPeerId = id;
+    const conn = peer.connect('RUMMY7-' + code); Engine.hostConn = conn;
+    conn.on('open', () => {
+      document.getElementById('setup-step').classList.add('hidden');
+      document.getElementById('waiting-room').classList.remove('hidden');
+      document.getElementById('guest-wait-msg').classList.remove('hidden');
+      document.getElementById('display-room-code').textContent = code;
+      conn.send({ type: 'JOIN_REQUEST', name });
+    });
+    conn.on('data', msg => {
+      if (msg.type === 'STATE_UPDATE') renderView(msg.payload);
+      else if (msg.type === 'JOIN_REJECTED') { alert(msg.reason); location.reload(); }
+    });
+  });
+};
+
+document.getElementById('btn-add-bot').onclick = () => {
+  if (!Engine.isHost || Engine.state.players.length >= 8) return;
+  const seat = Engine.state.players.length;
+  Engine.state.players.push({ seat, peerId: null, name: `Bot ${seat + 1}`, isBot: true, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
+  Engine.broadcastState();
+};
+document.getElementById('btn-start-match').onclick = () => {
+  if (!Engine.isHost || Engine.state.players.length < 2) return alert('Need at least 2 players or bots.');
+  Engine.state.started = true; Engine.startRound(1);
+};
+document.getElementById('btn-next-round').onclick = () => {
+  if (!Engine.isHost) return;
+  Engine.selectedCardIds.clear(); Engine.startRound(Engine.state.roundIndex + 1);
+};
+document.getElementById('closed-deck-btn').onclick = () => Engine.sendAction({ type: 'DRAW_DECK' });
+document.getElementById('btn-form-set').onclick = () => {
+  const ids = [...Engine.selectedCardIds];
+  Engine.selectedCardIds.clear();
+  Engine.sendAction({ type: 'FORM_SET', cardIds: ids });
+};
+document.getElementById('btn-discard').onclick = () => { const [cardId] = [...Engine.selectedCardIds]; Engine.selectedCardIds.clear(); if (cardId) Engine.sendAction({ type: 'DISCARD', cardId }); };
+document.getElementById('btn-declare').onclick = () => { const [cardId] = [...Engine.selectedCardIds]; Engine.selectedCardIds.clear(); if (cardId) Engine.sendAction({ type: 'DECLARE', cardId }); };
+document.getElementById('btn-sort-suit').onclick = () => {
+  if (!latestView) return;
+  const order = { hearts: 0, clubs: 1, diamonds: 2, spades: 3, joker: 4 };
+  localHandOrder = [...latestView.myHand].sort((a,b) => (order[a.suit] - order[b.suit]) || (a.rank - b.rank)).map(c => c.uid);
+  renderView(latestView);
+};
+document.getElementById('btn-sort-rank').onclick = () => {
+  if (!latestView) return;
+  localHandOrder = [...latestView.myHand].sort((a,b) => a.rank - b.rank).map(c => c.uid);
+  renderView(latestView);
+};
+document.getElementById('btn-move-left').onclick = () => {
+  if (Engine.selectedCardIds.size !== 1 || !latestView) return;
+  const [id] = [...Engine.selectedCardIds], i = localHandOrder.indexOf(id);
+  if (i > 0) { [localHandOrder[i-1], localHandOrder[i]] = [localHandOrder[i], localHandOrder[i-1]]; renderView(latestView); }
+};
+document.getElementById('btn-move-right').onclick = () => {
+  if (Engine.selectedCardIds.size !== 1 || !latestView) return;
+  const [id] = [...Engine.selectedCardIds], i = localHandOrder.indexOf(id);
+  if (i > -1 && i < localHandOrder.length - 1) { [localHandOrder[i+1], localHandOrder[i]] = [localHandOrder[i], localHandOrder[i+1]]; renderView(latestView); }
+};
+</script>
+</body>
+</html>

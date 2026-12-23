@@ -569,18 +569,8 @@ function triggerUnlock(player) {
 }
 
 
-function calculatePlayerPenalty(player, handCards, shownMelds, additionalRank) {
-  const combined = [...shownMelds];
-  let pool = [...handCards];
-  for (const size of Array.of(5, 4, 3)) {
-    while (pool.length >= size) {
-      const m = findFirstValidCombo(pool, size, player, additionalRank);
-      if (!m) break;
-      combined.push(m);
-      const ids = new Set(m.cards.map(c => c.uid));
-      pool = pool.filter(c => !ids.has(c.uid));
-    }
-  }
+function calculatePenaltyForMelds(handCards, melds, additionalRank) {
+  const combined = [...melds];
   if (!combined.some(m => m.type === 'real' || m.type === 'japan')) {
     return handCards.reduce((sum, c) => sum + cardPointValue(c, additionalRank), 0);
   }
@@ -597,11 +587,61 @@ function calculatePlayerPenalty(player, handCards, shownMelds, additionalRank) {
   const exempt = new Set();
   for (let i = 0; i < ordered.length; i++) {
     if (i === 1 && !['real', 'japan', 'duplicate'].includes(ordered[i].type)) break;
-    if (i > 1 && ordered.length < 2) break;
     ordered[i].cards.forEach(c => exempt.add(c.uid));
   }
   return handCards.filter(c => !exempt.has(c.uid)).reduce((sum, c) => sum + cardPointValue(c, additionalRank), 0);
 }
+
+function calculatePlayerPenalty(player, handCards, shownMelds, additionalRank) {
+  const totalPoints = handCards.reduce((sum, c) => sum + cardPointValue(c, additionalRank), 0);
+  let bestPenalty = calculatePenaltyForMelds(handCards, shownMelds, additionalRank);
+  if (bestPenalty === 0 || handCards.length < 3 || totalPoints === 0) return bestPenalty;
+
+  const candidatesByFirstCard = Array.from({ length: handCards.length }, () => []);
+  function collectMelds(size, start, current) {
+    if (current.length === size) {
+      const result = validateMeld(current, player, additionalRank);
+      if (!result.valid) return;
+      const mask = current.reduce((bits, card) => bits | (1 << handCards.indexOf(card)), 0);
+      candidatesByFirstCard[handCards.indexOf(current[0])].push({ type: result.type, cards: [...current], mask });
+      return;
+    }
+    for (let i = start; i <= handCards.length - (size - current.length); i++) {
+      current.push(handCards[i]);
+      collectMelds(size, i + 1, current);
+      current.pop();
+    }
+  }
+  for (const size of [3, 4, 5]) {
+    if (handCards.length >= size) collectMelds(size, 0, []);
+  }
+  if (!candidatesByFirstCard.some(groups => groups.some(m => m.type === 'real' || m.type === 'japan'))
+      && !shownMelds.some(m => m.type === 'real' || m.type === 'japan')) {
+    return totalPoints;
+  }
+
+  const chosen = [];
+  function search(index, usedMask) {
+    if (bestPenalty === 0 || index >= handCards.length) return;
+    if (usedMask & (1 << index)) {
+      search(index + 1, usedMask);
+      return;
+    }
+    search(index + 1, usedMask);
+    for (const meld of candidatesByFirstCard[index]) {
+      if (usedMask & meld.mask) continue;
+      chosen.push(meld);
+      bestPenalty = Math.min(bestPenalty,
+        calculatePenaltyForMelds(handCards, [...shownMelds, ...chosen], additionalRank));
+      search(index + 1, usedMask | meld.mask);
+      chosen.pop();
+      if (bestPenalty === 0) return;
+    }
+  }
+  search(0, 0);
+  return bestPenalty;
+}
+
 const Engine = {
   isHost: false,
   peer: null,

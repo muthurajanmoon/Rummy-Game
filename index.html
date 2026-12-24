@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Rummy - Sevens (Online Family Edition)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rummy - Sevens</title>
 <script>
   (function() {
     var s = document.createElement('script');
@@ -13,53 +13,53 @@
 </script>
 <style>
   :root {
-    --bg-felt: #0f3d26;
-    --bg-felt-dark: #092617;
-    --gold: #f5c542;
-    --gold-glow: rgba(245, 197, 66, 0.55);
+    --bg-felt: #244b38;
+    --bg-felt-dark: #183527;
+    --gold: #c9ad72;
+    --gold-glow: rgba(201, 173, 114, 0.18);
     --card-bg: #ffffff;
     --card-border: #cbd5e1;
     --red-suit: #dc2626;
     --black-suit: #0f172a;
-    --joker-suit: #7c3aed;
-    --panel-bg: rgba(15, 23, 42, 0.88);
+    --joker-suit: #6b5b8c;
+    --panel-bg: rgba(24, 36, 30, 0.94);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
   body {
-    background: radial-gradient(circle at center, var(--bg-felt) 0%, var(--bg-felt-dark) 100%);
+    background: var(--bg-felt);
     color: #f8fafc; min-height: 100vh; overflow-x: hidden; user-select: none;
   }
   .overlay {
-    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
+    position: fixed; inset: 0; background: rgba(8, 15, 11, 0.82);
     display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
   }
   .hidden { display: none !important; }
   .modal-card {
-    background: #1e293b; border: 1px solid #334155; border-radius: 16px;
-    padding: 24px; width: 100%; max-width: 500px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    background: #202a24; border: 1px solid #46534a; border-radius: 8px;
+    padding: 24px; width: 100%; max-width: 500px; box-shadow: 0 12px 28px rgba(0,0,0,0.35);
   }
   h1 { color: var(--gold); font-size: 1.55rem; margin-bottom: 6px; text-align: center; }
-  .subtitle { color: #94a3b8; font-size: 0.85rem; text-align: center; margin-bottom: 16px; }
+  .subtitle { color: #b7c1ba; font-size: 0.85rem; text-align: center; margin-bottom: 16px; }
   input {
-    width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #475569;
+    width: 100%; padding: 12px; border-radius: 4px; border: 1px solid #59665d;
     background: #0f172a; color: white; font-size: 1rem; margin-bottom: 12px;
   }
   button {
-    cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px;
-    font-weight: 600; font-size: 0.88rem; color: white; transition: transform 0.1s, opacity 0.15s;
+    cursor: pointer; border: none; border-radius: 4px; padding: 10px 14px;
+    font-weight: 600; font-size: 0.88rem; color: white; transition: background-color 0.15s, opacity 0.15s;
   }
-  button:active { transform: scale(0.97); }
+  button:active { opacity: 0.85; }
   button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-green { background: #16a34a; }
-  .btn-blue { background: #2563eb; }
-  .btn-gold { background: #d97706; }
-  .btn-red { background: #dc2626; }
-  .btn-ghost { background: #334155; }
+  .btn-green { background: #3e7654; }
+  .btn-blue { background: #456b8a; }
+  .btn-gold { background: #897347; }
+  .btn-red { background: #984b47; }
+  .btn-ghost { background: #4a5750; }
   .row-gap { display: flex; gap: 8px; margin-bottom: 12px; }
   .row-gap > * { flex: 1; }
 
   #score-strip {
-    background: rgba(2, 6, 23, 0.85); border-bottom: 1px solid #334155;
+    background: rgba(17, 29, 22, 0.92); border-bottom: 1px solid #46564a;
     padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center;
     justify-content: space-between; gap: 8px; font-size: 0.8rem;
   }
@@ -68,14 +68,14 @@
     position: absolute; top: 10px; right: 12px; padding: 5px 10px;
     background: #334155; font-size: 1.15rem; line-height: 1;
   }
-  .round-badge { background: #334155; padding: 4px 10px; border-radius: 999px; font-weight: 700; color: var(--gold); }
-  .round-badge.turn-timer { color: #e2e8f0; border: 1px solid #64748b; font-size: 0.9rem; }
-  .round-badge.turn-timer.your-turn { color: #052e16; background: #86efac; border-color: #22c55e; }
-  .round-badge.turn-timer.urgent { color: #fff; background: #b91c1c; border-color: #fca5a5; }
+  .round-badge { background: #37463c; padding: 4px 9px; border-radius: 4px; font-weight: 600; color: var(--gold); }
+  .round-badge.turn-timer { color: #e2e8f0; border: 1px solid #627067; font-size: 0.9rem; }
+  .round-badge.turn-timer.your-turn { color: #e4f2e7; background: #3e7654; border-color: #7ca889; }
+  .round-badge.turn-timer.urgent { color: #fff; background: #984b47; border-color: #c7837e; }
   .score-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .score-pill { background: #1e293b; border: 1px solid #334155; padding: 3px 8px; border-radius: 6px; }
-  .score-pill.active-turn { border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.4); }
-  .score-pill.unlocked { border-color: var(--gold); box-shadow: 0 0 10px var(--gold-glow); }
+  .score-pill.active-turn { border-color: #7ca889; }
+  .score-pill.unlocked { border-color: var(--gold); }
   .score-pill, .opponent-box { position: relative; }
   #reaction-controls { display: flex; flex-wrap: wrap; gap: 4px; }
   .reaction-button { padding: 5px 8px; background: #334155; font-size: 0.74rem; }
@@ -97,8 +97,8 @@
     background: var(--panel-bg); border: 2px solid #334155; border-radius: 12px;
     padding: 8px 12px; min-width: 155px; max-width: 240px; font-size: 0.8rem;
   }
-  .opponent-box.turn { border-color: #22c55e; }
-  .opponent-box.unlocked { border-color: var(--gold); box-shadow: 0 0 14px var(--gold-glow); }
+  .opponent-box.turn { border-color: #7ca889; }
+  .opponent-box.unlocked { border-color: var(--gold); }
   .opp-header { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
   .opp-name { display: flex; align-items: center; gap: 5px; }
   .host-takeover { padding: 3px 6px; font-size: 0.65rem; }
@@ -127,7 +127,7 @@
     background: linear-gradient(90deg, #7e22ce, #b45309); color: white; text-align: center;
     padding: 10px; font-weight: 800; border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
   }
-  #player-zone { background: rgba(2, 6, 23, 0.75); border-top: 1px solid #334155; padding: 12px; margin-top: 8px; }
+  #player-zone { background: rgba(17, 29, 22, 0.82); border-top: 1px solid #46564a; padding: 12px; margin-top: 8px; }
   #status-bar { text-align: center; font-weight: 600; color: #e2e8f0; margin-bottom: 10px; font-size: 0.92rem; }
   #shown-melds-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 12px; }
   #hand-risk-badge {
@@ -185,6 +185,44 @@
     position: absolute; bottom: 2px; right: 3px; background: #fef08a; color: #854d0e;
     font-size: 0.58rem; font-weight: 800; padding: 1px 3px; border-radius: 3px;
   }
+  .card-suit-label { display: none; font-size: 0.55rem; font-weight: 700; text-transform: uppercase; }
+  body.suit-labels .card-suit-label { display: block; }
+  body.large-cards .playing-card { width: 76px; height: 108px; }
+  body.high-contrast { --gold: #ffe28a; --panel-bg: #101510; }
+  body.high-contrast .opponent-box, body.high-contrast .score-pill { border-width: 2px; }
+  body.high-contrast .playing-card { border: 3px solid #111; }
+  body.high-contrast :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  body.compact-scoreboard table th, body.compact-scoreboard table td { padding: 4px 6px; font-size: 0.76rem; }
+  body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important; transition-duration: 0.01ms !important;
+  }
+  :focus-visible { outline: 2px solid #e8cf91; outline-offset: 2px; }
+  #connection-status { font-size: 0.76rem; color: #d7e3da; padding: 4px 8px; border-radius: 4px; background: #37463c; }
+  #connection-status[data-state="reconnecting"] { color: #fff0bd; background: #785f2c; }
+  #connection-status[data-state="offline"] { color: #ffe0dc; background: #793f3b; }
+  .player-connection { font-size: 0.66rem; white-space: nowrap; }
+  .player-connection[data-state="connected"] { color: #b8d7bf; }
+  .player-connection[data-state="offline"] { color: #f0aaa3; }
+  .player-connection[data-state="bot"] { color: #c4c9c5; }
+  .player-connection::before { content: "● "; }
+  #player-zone.my-turn { border-top: 3px solid #9ac0a4; }
+  #player-zone.my-turn.phase-discard #hand-container { outline: 1px solid #7ca889; outline-offset: 3px; border-radius: 6px; }
+  #player-zone.my-turn.phase-discard #btn-discard { border: 2px solid #d6bd7e; }
+  #table-center.phase-draw .pile-slot.draw-target .card-back,
+  #table-center.phase-draw .pile-slot.draw-target .playing-card { outline: 3px solid #b5d3bc; outline-offset: 3px; }
+  .action-log { max-height: 55vh; overflow-y: auto; list-style: none; margin-top: 12px; }
+  .action-log li { padding: 8px 10px; border-bottom: 1px solid #46534a; color: #e2e8e0; font-size: 0.88rem; }
+  .action-log li:nth-child(even) { background: rgba(255,255,255,0.035); }
+  .action-log, table, #status-bar, .subtitle, .rules-list { user-select: text; }
+  .settings-list { display: grid; gap: 12px; color: #e2e8e0; margin: 18px 0; }
+  .settings-list label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .settings-list input { width: auto; margin: 0; accent-color: #7ca889; }
+  .score-table-wrap { max-width: 100%; }
+  #scoreboard-modal .modal-card { max-width: min(94vw, 760px); }
+  #scoreboard-modal table { min-width: 420px; }
+  #scoreboard-modal tbody tr:hover { background: rgba(255,255,255,0.05); }
+  #scoreboard-modal th:first-child, #scoreboard-modal td:first-child { position: sticky; left: 0; background: #202a24; }
   #action-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
   .lobby-list { list-style: none; margin: 10px 0; max-height: 180px; overflow-y: auto; }
   .lobby-list li {
@@ -216,6 +254,14 @@
     .reaction-button { padding: 5px 6px; font-size: 0.68rem; }
     #score-strip { justify-content: center; }
     #hand-tools button { padding: 6px 9px; }
+    #score-pills-container { flex: 1 1 100%; justify-content: center; }
+    #connection-status { flex: 1 1 auto; text-align: center; }
+    #table-center { scroll-margin-top: 8px; }
+    body.large-cards #hand-container .playing-card { flex-basis: 60px; width: 60px; height: 88px; }
+    body.large-cards #hand-container .playing-card:not(:first-child) { margin-left: -19px; }
+    .settings-list { font-size: 0.95rem; }
+    #scoreboard-modal .modal-card { padding: 18px 12px; }
+    #scoreboard-modal table { min-width: 360px; }
   }
   @media (max-width: 600px) and (orientation: landscape) {
     #opponents-bar { padding: 4px; gap: 6px; }
@@ -225,6 +271,9 @@
     #table-center .playing-card { height: 68px; }
     #shown-melds-area { margin-bottom: 6px; gap: 6px; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+  }
 </style>
 </head>
 <body>
@@ -232,23 +281,26 @@
 <div id="lobby-overlay" class="overlay">
   <div class="modal-card">
     <h1>RUMMY - SEVENS</h1>
-    <p class="subtitle">7 Rounds • 3 Decks • Hidden Indicator • Online Family Room</p>
+    <p class="subtitle">7 Rounds • 3 Decks • Hidden Indicator • Online Multiplayer</p>
     <div id="setup-step">
-      <input id="player-name-input" type="text" placeholder="Enter your name (e.g. Dad, Maya)" maxlength="16" />
+      <input id="player-name-input" type="text" placeholder="Enter your name" maxlength="16" />
       <div class="row-gap"><button id="btn-create-room" class="btn-green">Create Room (Host)</button></div>
+      <div class="row-gap"><button id="btn-resume-host" class="btn-ghost hidden">Resume Hosted Room</button></div>
       <div class="row-gap">
         <input id="room-code-input" type="text" placeholder="Room Code" minlength="4" maxlength="6" style="margin-bottom:0; text-transform:uppercase;" />
         <button id="btn-join-room" class="btn-blue" disabled>Join Room</button>
       </div>
+      <div class="row-gap"><button id="btn-reconnect-room" class="btn-ghost hidden">Reconnect to Last Room</button></div>
       <p id="lobby-error" style="color:#f87171; font-size:0.82rem; margin-top:6px;"></p>
     </div>
     <div id="waiting-room" class="hidden">
       <div style="background:#0f172a; padding:10px; border-radius:8px; text-align:center; margin-bottom:10px;">
         <span style="color:#94a3b8; font-size:0.8rem;">SHARE ROOM CODE:</span><br/>
         <strong id="display-room-code" style="font-size:1.4rem; color:var(--gold); letter-spacing:2px;"></strong>
-        <div style="margin-top:8px;"><button id="btn-copy-invite" class="btn-blue">Copy WhatsApp Invite Link</button></div>
+        <div class="row-gap" style="margin:8px 0 0;"><button id="btn-copy-room" class="btn-ghost">Copy Room Code</button><button id="btn-copy-invite" class="btn-blue">Copy Invite Link</button></div>
         <p id="invite-copy-status" style="font-size:0.75rem; color:#94a3b8; margin-top:5px;"></p>
       </div>
+      <p id="lobby-connection-status" class="subtitle" role="status" aria-live="polite"></p>
       <ul id="lobby-player-list" class="lobby-list"></ul>
       <div id="host-controls" class="row-gap hidden">
         <button id="btn-add-bot" class="btn-ghost">+ Add Bot</button>
@@ -314,12 +366,38 @@
   </div>
 </div>
 
+<div id="settings-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal-card scoreboard-modal-card">
+    <button id="btn-close-settings" class="scoreboard-close" aria-label="Close settings" title="Close">×</button>
+    <h1 id="settings-title">Display &amp; Accessibility</h1>
+    <p class="subtitle">These preferences affect only your screen. Use ←/→ to navigate cards, Enter/Space to select, and Ctrl+←/→ to reorder.</p>
+    <div class="settings-list">
+      <label><input id="setting-large-cards" type="checkbox" /> Larger cards</label>
+      <label><input id="setting-high-contrast" type="checkbox" /> Higher contrast</label>
+      <label><input id="setting-suit-labels" type="checkbox" /> Show suit names on cards</label>
+      <label><input id="setting-compact-scoreboard" type="checkbox" /> Compact scoreboard</label>
+      <label><input id="setting-reduce-motion" type="checkbox" /> Reduce animations</label>
+      <label><input id="setting-sound" type="checkbox" /> Turn sounds on</label>
+    </div>
+  </div>
+</div>
+
+<div id="action-log-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="action-log-title">
+  <div class="modal-card scoreboard-modal-card">
+    <button id="btn-close-action-log" class="scoreboard-close" aria-label="Close action history" title="Close">×</button>
+    <h1 id="action-log-title">Game History</h1>
+    <p class="subtitle">Recent public game actions</p>
+    <ol id="action-log-list" class="action-log"></ol>
+  </div>
+</div>
+
 <canvas id="confetti-canvas" class="hidden"></canvas>
 
 <div id="game-app" class="hidden">
   <div id="score-strip">
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
     <span id="turn-timer-badge" class="round-badge turn-timer">Waiting for turn timer...</span>
+    <span id="connection-status" data-state="connected" role="status" aria-live="polite">Connected</span>
     <div id="score-pills-container" class="score-pills"></div>
     <div id="reaction-controls" aria-label="Quick reactions">
       <button class="reaction-button" data-reaction="👏 Nice!">👏 Nice!</button>
@@ -330,6 +408,8 @@
       <button class="reaction-button" data-reaction="🎉">🎉</button>
     </div>
     <button id="btn-open-scoreboard" class="btn-gold">Scoreboard</button>
+    <button id="btn-open-action-log" class="btn-ghost">History</button>
+    <button id="btn-open-settings" class="btn-ghost">Display settings</button>
     <button id="btn-open-rules" class="btn-ghost" aria-label="Rules and scoring">? Rules</button>
   </div>
   <div id="joker-flash-banner" class="hidden"></div>
@@ -342,7 +422,7 @@
 
     <div class="pile-slot">
       <span class="pile-label">Deck (<span id="deck-count-label">0</span>)</span>
-      <div id="closed-deck-btn" class="card-back">DRAW</div>
+      <div id="closed-deck-btn" class="card-back" role="button" tabindex="0" aria-label="Draw a card from the deck">DRAW</div>
     </div>
     <div class="pile-slot">
       <span class="pile-label">Discard</span>
@@ -350,7 +430,7 @@
     </div>
   </div>
   <div id="player-zone">
-    <div id="status-bar">Waiting for game...</div>
+    <div id="status-bar" role="status" aria-live="polite">Waiting for game...</div>
     <div id="last-action-bar" style="text-align:center; font-size:0.84rem; color:#facc15; margin-bottom:8px;"></div>
     <div id="shown-melds-area"></div>
     <div id="hand-risk-badge"></div>
@@ -656,11 +736,14 @@ const Engine = {
   myName: '',
   selectedCardIds: new Set(),
   turnTimerHandle: null,
+  revealTimerHandle: null,
   state: {
     started: false, roundIndex: 1, roundsTotal: 7, currentSeat: 0, phase: 'draw',
     indicator: null, additionalRank: null, deck: [], discard: [], players: [],
     roundOver: false, dealId: 0, turnId: 0, turnDeadline: null,
+    revealDeadline: null,
     revealActive: false, roundWinner: null, roundSummary: [], roundHistory: [],
+    actionHistory: [],
     lastActionText: '', lastActionType: '', lastActionCardUid: null, lastActionId: 0,
     reactionSequence: 0, lastReaction: null, celebrationId: 0, matchOver: false
   },
@@ -687,8 +770,13 @@ const Engine = {
     const s = this.state;
     s.dealId++;
     s.roundIndex = roundIdx; s.roundOver = false; s.revealActive = false; s.roundWinner = null; s.roundSummary = [];
+    s.revealDeadline = null;
+    if (this.revealTimerHandle) clearTimeout(this.revealTimerHandle);
+    this.revealTimerHandle = null;
     s.lastActionText = announcement; s.lastActionType = ''; s.lastActionCardUid = null;
     s.phase = 'draw'; s.currentSeat = (roundIdx - 1) % s.players.length;
+    if (announcement) this.recordAction(announcement);
+    this.recordAction(`Round ${roundIdx} started.`);
     const full = this.buildDeck();
     const indicator = full.splice(Math.floor(Math.random() * full.length), 1)[0];
     s.indicator = indicator;
@@ -708,6 +796,11 @@ const Engine = {
     this.broadcastState();
     this.scheduleBotIfNeeded();
   },
+  recordAction(text) {
+    const history = this.state.actionHistory;
+    history.push({ id: (history[history.length - 1]?.id || 0) + 1, round: this.state.roundIndex, text });
+    if (history.length > 100) history.splice(0, history.length - 100);
+  },
   startTurnTimer() {
     const s = this.state;
     s.turnId++;
@@ -720,6 +813,30 @@ const Engine = {
       this.turnTimerHandle = null;
       this.playBestTurn(s.currentSeat);
     }, TURN_DURATION_MS);
+  },
+  resumeTimers() {
+    const s = this.state;
+    if (this.turnTimerHandle) clearTimeout(this.turnTimerHandle);
+    this.turnTimerHandle = null;
+    if (this.isHost && !s.roundOver && !s.matchOver && s.turnDeadline) {
+      const turnId = s.turnId;
+      this.turnTimerHandle = setTimeout(() => {
+        if (s.turnId !== turnId || s.roundOver || s.matchOver) return;
+        this.turnTimerHandle = null;
+        this.playBestTurn(s.currentSeat);
+      }, Math.max(0, s.turnDeadline - Date.now()));
+    }
+    if (this.revealTimerHandle) clearTimeout(this.revealTimerHandle);
+    this.revealTimerHandle = null;
+    if (this.isHost && s.roundOver && s.revealActive && s.revealDeadline) {
+      const revealRound = s.roundIndex;
+      this.revealTimerHandle = setTimeout(() => {
+        if (s.roundIndex !== revealRound || !s.roundOver || !s.revealActive) return;
+        s.revealActive = false;
+        s.revealDeadline = null;
+        this.broadcastState();
+      }, Math.max(0, s.revealDeadline - Date.now()));
+    }
   },
   canPickupDiscard(player) {
     const s = this.state;
@@ -796,6 +913,7 @@ const Engine = {
       if (mIdx >= 0 && mIdx < player.shown.length) {
         const removed = player.shown.splice(mIdx, 1)[0];
         player.hand.push(...removed.cards);
+        this.recordAction(`${player.name} recalled a ${removed.type} meld.`);
         this.broadcastState();
       }
       return;
@@ -812,6 +930,7 @@ const Engine = {
       const ids = new Set(sel.map(c => c.uid));
       player.hand = player.hand.filter(c => !ids.has(c.uid));
       player.shown.push({ type: chk.type, cards: sel });
+      this.recordAction(`${player.name} laid a ${chk.type} meld.`);
       if (!player.hasUnlocked && (chk.type === 'real' || chk.type === 'japan')) {
         if (s.phase === 'draw' && !player.firstDrawTaken) triggerUnlock(player);
       }
@@ -833,6 +952,7 @@ const Engine = {
         player.hand.push(drawn);
         player.firstDrawTaken = true;
         s.lastActionText = `${player.name} drew from the deck.`;
+        this.recordAction(s.lastActionText);
         s.lastActionType = 'draw'; s.lastActionCardUid = drawn.uid; s.lastActionId++;
         s.phase = 'discard';
         this.broadcastState();
@@ -842,6 +962,7 @@ const Engine = {
       player.hand.push(card);
       player.firstDrawTaken = true;
       s.lastActionText = `${player.name} picked up ${card.isPrintedJoker ? 'JKR' : `${rankLabel(card.rank)} ${SUIT_SYMBOLS[card.suit]}`} from the discard.`;
+      this.recordAction(s.lastActionText);
       s.lastActionType = 'draw'; s.lastActionCardUid = card.uid; s.lastActionId++;
       s.phase = 'discard';
       this.broadcastState();
@@ -851,6 +972,7 @@ const Engine = {
       const [discarded] = player.hand.splice(idx, 1);
       s.discard.push(discarded);
       s.lastActionText = `${player.name} discarded ${discarded.isPrintedJoker ? 'JKR' : `${rankLabel(discarded.rank)} ${SUIT_SYMBOLS[discarded.suit]}`}.`;
+      this.recordAction(s.lastActionText);
       s.lastActionType = 'discard'; s.lastActionCardUid = discarded.uid; s.lastActionId++;
       if (!player.hasUnlocked) {
         const allCards = [...player.hand, ...player.shown.flatMap(m => m.cards)];
@@ -890,7 +1012,7 @@ const Engine = {
     if (this.turnTimerHandle) clearTimeout(this.turnTimerHandle);
     this.turnTimerHandle = null;
     s.turnDeadline = null;
-    s.roundOver = true; s.revealActive = true; s.roundWinner = winnerSeat;
+    s.roundOver = true; s.revealActive = true; s.revealDeadline = Date.now() + 15000; s.roundWinner = winnerSeat;
     const mult = (s.roundIndex === 1 || s.roundIndex === 7) ? 2 : 1;
     s.roundSummary = s.players.map(p => {
       const basePts = p.seat === winnerSeat ? 0 : calculatePlayerPenalty(p, p.hand, p.shown, s.additionalRank);
@@ -899,14 +1021,19 @@ const Engine = {
       return { seat: p.seat, name: p.name, basePts, mult, finalPts, totalScore: p.totalScore };
     });
     s.roundHistory.push(s.roundSummary.map(result => ({ ...result })));
+    const winner = s.players[winnerSeat];
+    this.recordAction(`${winner ? winner.name : 'A player'} declared. Round ${s.roundIndex} scores recorded.`);
+    this.recordAction(`Round ${s.roundIndex} results: ${s.roundSummary.map(result => `${result.name} ${result.finalPts} pts`).join('; ')}.`);
     if (s.roundIndex >= s.roundsTotal) s.matchOver = true;
     s.celebrationId++;
     this.broadcastState();
     const revealRound = s.roundIndex;
-    setTimeout(() => {
+    this.revealTimerHandle = setTimeout(() => {
       if (s.roundIndex !== revealRound || !s.roundOver || !s.revealActive) return;
       s.revealActive = false;
+      s.revealDeadline = null;
       this.broadcastState();
+      this.revealTimerHandle = null;
     }, 15000);
   },
   playBestTurn(seat) {
@@ -978,12 +1105,12 @@ const Engine = {
     const s = this.state;
     if (!this.isHost || s.roundOver || s.matchOver) return;
     const curr = s.players[s.currentSeat];
-    if (!curr || (!curr.isBot && curr.connected)) return;
+    if (!curr || !curr.isBot) return;
     setTimeout(() => {
-      if (s.roundOver || s.currentSeat !== curr.seat) return;
+      if (s.roundOver || s.currentSeat !== curr.seat || !curr.isBot) return;
       this.handleAction(curr.seat, { type: this.canPickupDiscard(curr) ? 'DRAW_DISCARD' : 'DRAW_DECK' });
       setTimeout(() => {
-        if (s.roundOver || s.currentSeat !== curr.seat || s.phase !== 'discard') return;
+        if (s.roundOver || s.currentSeat !== curr.seat || s.phase !== 'discard' || !curr.isBot) return;
         if (!curr.hasUnlocked) {
           const orig = findFirstValidCombo(curr.hand, 3, curr, s.additionalRank);
           if (orig && (orig.type === 'real' || orig.type === 'japan') && curr.hand.length > 4) {
@@ -1011,6 +1138,7 @@ const Engine = {
     const player = this.state.players[seat];
     if (!player || player.isBot || player.seat === this.state.players.find(p => p.peerId === this.myPeerId)?.seat) return;
     const conn = player.peerId ? this.connections[player.peerId] : null;
+    this.recordAction(`${player.name}'s seat was handed to a bot.`);
     if (player.peerId) delete this.connections[player.peerId];
     player.peerId = null;
     player.isBot = true;
@@ -1043,6 +1171,7 @@ const Engine = {
       })),
       roundOver: s.roundOver, revealActive: s.revealActive, roundWinner: s.roundWinner,
       roundSummary: s.roundSummary, roundHistory: s.roundHistory, lastActionText: s.lastActionText,
+      actionHistory: s.actionHistory,
       lastActionType: s.lastActionType, lastActionCardUid: s.lastActionCardUid, lastActionId: s.lastActionId,
       lastReaction: s.lastReaction, celebrationId: s.celebrationId,
       matchOver: s.matchOver
@@ -1050,10 +1179,11 @@ const Engine = {
   },
   broadcastState() {
     if (!this.isHost) return;
+    saveHostSnapshot();
     const host = this.state.players.find(p => p.peerId === this.myPeerId);
     if (host) renderView(this.serializeForSeat(host.seat));
     for (const p of this.state.players) {
-      if (p.peerId && p.peerId !== this.myPeerId && this.connections[p.peerId]) {
+      if (p.peerId && p.peerId !== this.myPeerId && this.connections[p.peerId]?.open) {
         this.connections[p.peerId].send({ type: 'STATE_UPDATE', payload: this.serializeForSeat(p.seat) });
       }
     }
@@ -1062,11 +1192,13 @@ const Engine = {
     if (this.isHost) {
       const me = this.state.players.find(p => p.peerId === this.myPeerId);
       if (me) this.handleAction(me.seat, action);
-    } else if (this.hostConn) this.hostConn.send({ type: 'PLAYER_ACTION', action });
+    } else if (this.hostConn?.open) this.hostConn.send({ type: 'PLAYER_ACTION', action });
+    else updateConnectionStatus('reconnecting', 'Not connected — reconnecting before sending actions');
   }
 };
 let latestView = null;
 let localHandOrder = [];
+let handFocusUid = null;
 let lastWasMyTurn = null;
 let suppressHandClick = false;
 let audioContext = null;
@@ -1075,6 +1207,11 @@ let lastRenderedRoundIndex = null;
 let lastRenderedDealId = null;
 let displayedTurnId = null;
 let clientTurnDeadline = null;
+let guestConnectionGeneration = 0;
+let guestReconnectAttempt = 0;
+let guestReconnectTimer = null;
+let guestRoomCode = '';
+let hostRoomCode = '';
 let seenActionId = 0;
 let seenReactionId = 0;
 let seenCelebrationId = 0;
@@ -1085,12 +1222,14 @@ let shouldKeepAwake = false;
 let confettiFrame = null;
 
 function enableTurnAudio() {
+  if (loadPreference('sound') === 'off') return;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (AudioContextClass && !audioContext) audioContext = new AudioContextClass();
   if (audioContext && audioContext.state === 'suspended') audioContext.resume();
 }
 
 function playVictoryFanfare() {
+  if (loadPreference('sound') === 'off') return;
   if (!audioContext || audioContext.state !== 'running') return;
   const now = audioContext.currentTime;
   [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
@@ -1111,6 +1250,10 @@ function playVictoryFanfare() {
 
 function launchConfetti() {
   const canvas = document.getElementById('confetti-canvas');
+  if (loadPreference('reduce-motion') === 'on') {
+    canvas.classList.add('hidden');
+    return;
+  }
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   if (confettiFrame) cancelAnimationFrame(confettiFrame);
@@ -1212,7 +1355,67 @@ function loadPreference(key) {
   }
 }
 
+function getReconnectToken() {
+  let token = loadPreference('reconnect-token');
+  if (token) return token;
+  if (window.crypto && window.crypto.randomUUID) token = window.crypto.randomUUID();
+  else {
+    const bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  savePreference('reconnect-token', token);
+  return token;
+}
+
+function readHostSnapshot() {
+  const raw = loadPreference('host-snapshot');
+  if (!raw) return null;
+  try {
+    const snapshot = JSON.parse(raw);
+    if (snapshot.version !== 1 || !/^[A-Z0-9]{4,6}$/.test(snapshot.roomCode)
+        || !Array.isArray(snapshot.state?.players) || !snapshot.state.players.length) {
+      console.warn('Saved host room data is invalid.');
+      return null;
+    }
+    return snapshot;
+  } catch (error) {
+    console.warn('Could not restore saved host room:', error.message);
+    return null;
+  }
+}
+
+function saveHostSnapshot() {
+  if (!Engine.isHost || !hostRoomCode || !Engine.state.players.length) return;
+  savePreference('host-snapshot', JSON.stringify({
+    version: 1, roomCode: hostRoomCode, hostName: Engine.myName,
+    hostSeat: Engine.state.players.findIndex(player => player.peerId === Engine.myPeerId),
+    state: Engine.state
+  }));
+}
+
+function applyDisplaySettings() {
+  const settings = [
+    ['large-cards', 'large-cards'],
+    ['high-contrast', 'high-contrast'],
+    ['suit-labels', 'suit-labels'],
+    ['compact-scoreboard', 'compact-scoreboard'],
+    ['reduce-motion', 'reduce-motion']
+  ];
+  settings.forEach(([key, className]) => {
+    document.body.classList.toggle(className, loadPreference(key) === 'on');
+  });
+  settings.forEach(([key]) => {
+    const control = document.getElementById(`setting-${key}`);
+    if (control) control.checked = loadPreference(key) === 'on';
+  });
+  const sound = document.getElementById('setting-sound');
+  if (sound) sound.checked = loadPreference('sound') !== 'off';
+}
+
 function playTurnChime() {
+  if (loadPreference('sound') === 'off') return;
   if (!audioContext || audioContext.state !== 'running') return;
   const now = audioContext.currentTime;
   [659.25, 880].forEach((frequency, index) => {
@@ -1252,10 +1455,12 @@ function renderScoreTable(view, headId, bodyId) {
   const headerRow = document.createElement('tr');
   const roundHeader = document.createElement('th');
   roundHeader.textContent = 'Player';
+  roundHeader.scope = 'col';
   headerRow.appendChild(roundHeader);
   players.forEach(player => {
     const th = document.createElement('th');
     th.textContent = player.name;
+    th.scope = 'col';
     headerRow.appendChild(th);
   });
   thead.replaceChildren(headerRow);
@@ -1263,6 +1468,7 @@ function renderScoreTable(view, headId, bodyId) {
   const rows = view.roundHistory.map((round, index) => {
     const tr = document.createElement('tr');
     const label = document.createElement('th');
+    label.scope = 'row';
     const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
     label.textContent = `Round ${index + 1}${multiplier}`;
     tr.appendChild(label);
@@ -1277,6 +1483,7 @@ function renderScoreTable(view, headId, bodyId) {
   const totalRow = document.createElement('tr');
   const totalLabel = document.createElement('th');
   totalLabel.textContent = 'Total';
+  totalLabel.scope = 'row';
   totalRow.appendChild(totalLabel);
   players.forEach(player => {
     const td = document.createElement('td');
@@ -1306,6 +1513,31 @@ function updateTurnTimerBadge() {
     : `⏱ ${active ? active.name : 'Player'}'s turn — ${seconds}s`;
   badge.classList.toggle('your-turn', Boolean(isMyTurn));
   badge.classList.toggle('urgent', seconds <= 10);
+}
+
+function updateConnectionStatus(state, message) {
+  for (const id of ['connection-status', 'lobby-connection-status']) {
+    const element = document.getElementById(id);
+    if (!element) continue;
+    element.dataset.state = state;
+    element.textContent = message;
+  }
+}
+
+function renderActionHistory(view) {
+  const list = document.getElementById('action-log-list');
+  if (!list) return;
+  list.replaceChildren();
+  (view.actionHistory || []).slice().reverse().forEach(entry => {
+    const item = document.createElement('li');
+    item.textContent = `Round ${entry.round}: ${entry.text}`;
+    list.appendChild(item);
+  });
+  if (!list.children.length) {
+    const item = document.createElement('li');
+    item.textContent = 'No actions recorded yet.';
+    list.appendChild(item);
+  }
 }
 
 function formatMatchSummary(view) {
@@ -1372,9 +1604,27 @@ function createCardElement(card, opts = {}) {
     + ' ' + (card.isPrintedJoker ? 'suit-joker' : `suit-${card.suit}`);
   const label = card.isPrintedJoker ? 'JKR' : rankLabel(card.rank);
   const sym = card.isPrintedJoker ? '★' : SUIT_SYMBOLS[card.suit];
-  div.innerHTML = `<div class="card-top">${label} ${sym}</div><div class="card-center">${sym}</div>${opts.isWild ? '<span class="wild-badge">WILD</span>' : ''}`;
+  const suitName = card.isPrintedJoker ? 'Joker' : card.suit;
+  const accessibleName = card.isPrintedJoker ? 'Joker' : `${label} of ${suitName}`;
+  const suitText = card.isPrintedJoker ? 'JKR' : card.suit.slice(0, 1);
+  div.innerHTML = `<div class="card-top">${label} ${sym}</div><div class="card-center">${sym}</div><span class="card-suit-label">${suitText}</span>${opts.isWild ? '<span class="wild-badge">WILD</span>' : ''}`;
   if (opts.drawn) div.classList.add('just-drawn');
-  if (opts.onClick) div.onclick = opts.onClick;
+  if (opts.onClick) {
+    div.setAttribute('role', 'button');
+    div.setAttribute('aria-label', `${accessibleName}${opts.isWild ? ', wild' : ''}`);
+    div.setAttribute('aria-pressed', String(Boolean(opts.selected)));
+    div.tabIndex = 0;
+    div.onclick = opts.onClick;
+    div.onkeydown = event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        div.click();
+      }
+    };
+  } else {
+    div.setAttribute('role', 'img');
+    div.setAttribute('aria-label', `${accessibleName}${opts.isWild ? ', wild' : ''}`);
+  }
   return div;
 }
 
@@ -1401,6 +1651,7 @@ function renderView(view) {
   }
   const animateActionId = view.lastActionId > seenActionId ? view.lastActionId : 0;
   updateTurnTimerBadge();
+  if (!actionLogModal.classList.contains('hidden')) renderActionHistory(view);
   const lobbyEl = document.getElementById('lobby-overlay');
   const appEl = document.getElementById('game-app');
 
@@ -1413,9 +1664,10 @@ function renderView(view) {
       view.players.forEach(p => {
         const li = document.createElement('li');
         const label = document.createElement('span');
-        label.textContent = `Seat ${p.seat + 1}: ${p.name} ${p.isBot ? '🤖' : ''}`;
+        label.textContent = `Seat ${p.seat + 1}: ${p.name}${p.isBot ? ' (Bot)' : ''}`;
         const status = document.createElement('span');
-        status.textContent = p.connected || p.isBot ? '🟢 Ready' : '🔴 Offline';
+        status.textContent = p.isBot ? 'Bot' : p.connected ? 'Connected' : 'Disconnected';
+        status.setAttribute('aria-label', p.isBot ? 'Automated player' : p.connected ? 'Connected' : 'Disconnected');
         li.append(label, status);
         addHostTakeoverButton(li, p, Engine.state.players.findIndex(player => player.peerId === Engine.myPeerId));
         ul.appendChild(li);
@@ -1429,6 +1681,25 @@ function renderView(view) {
 
   const me = view.players[view.mySeat];
   const isMyTurn = view.currentSeat === view.mySeat && !view.roundOver;
+  const playerZone = document.getElementById('player-zone');
+  const tableCenter = document.getElementById('table-center');
+  if (playerZone) playerZone.classList.toggle('my-turn', Boolean(isMyTurn));
+  if (playerZone) {
+    playerZone.classList.toggle('phase-draw', Boolean(isMyTurn && view.phase === 'draw'));
+    playerZone.classList.toggle('phase-discard', Boolean(isMyTurn && view.phase === 'discard'));
+  }
+  if (tableCenter) {
+    tableCenter.classList.toggle('phase-draw', Boolean(isMyTurn && view.phase === 'draw'));
+    tableCenter.classList.toggle('phase-discard', Boolean(isMyTurn && view.phase === 'discard'));
+    const deckSlot = document.getElementById('closed-deck-btn')?.parentElement;
+    const discardSlot = document.getElementById('discard-slot')?.parentElement;
+    deckSlot?.classList.toggle('draw-target', Boolean(isMyTurn && view.phase === 'draw'));
+    discardSlot?.classList.toggle('draw-target', Boolean(isMyTurn && view.phase === 'draw' && view.canPickupDiscard));
+  }
+  const roomConnected = Engine.isHost ? !Engine.peer?.disconnected : Boolean(Engine.hostConn?.open);
+  updateConnectionStatus(roomConnected ? 'connected' : 'reconnecting',
+    Engine.isHost ? roomConnected ? 'Room online' : 'Room signaling reconnecting…'
+      : roomConnected ? 'Connected to room' : 'Reconnecting to room…');
   if (lastWasMyTurn !== true && isMyTurn) playTurnChime();
   lastWasMyTurn = isMyTurn;
   const multText = (view.roundIndex === 1 || view.roundIndex === 7) ? ' (2x Multiplier)' : '';
@@ -1462,16 +1733,21 @@ function renderView(view) {
       header.className = 'opp-header';
       const playerLabel = document.createElement('span');
       playerLabel.className = 'opp-name';
-      playerLabel.textContent = `${p.name} ${p.isBot ? '🤖' : (!p.connected ? '⚠️' : '')}`;
+      playerLabel.textContent = `${p.name}${p.isBot ? ' (Bot)' : ''}`;
       addHostTakeoverButton(header, p, view.mySeat);
       header.prepend(playerLabel);
+      const connection = document.createElement('span');
+      connection.className = 'player-connection';
+      connection.dataset.state = p.isBot ? 'bot' : p.connected ? 'connected' : 'offline';
+      connection.textContent = p.isBot ? 'Bot' : p.connected ? 'Online' : 'Offline';
+      header.appendChild(connection);
       const handCount = document.createElement('span');
-      handCount.textContent = `${p.handCount} 🂠`;
+      handCount.textContent = `${p.handCount} cards`;
       header.appendChild(handCount);
       box.appendChild(header);
       const stats = document.createElement('div');
       stats.style.cssText = 'font-size:0.72rem;color:#94a3b8;';
-      stats.textContent = `${p.hasUnlocked ? '🔓 Unlocked' : '🔒 Locked'} • Total: ${p.totalScore}`;
+      stats.textContent = `${p.hasUnlocked ? 'Indicator unlocked' : 'Indicator locked'} • Total: ${p.totalScore}`;
       box.appendChild(stats);
       if (p.shown && p.shown.length) {
         const mm = document.createElement('div');
@@ -1505,6 +1781,12 @@ function renderView(view) {
 
   const deckLabel = document.getElementById('deck-count-label');
   if (deckLabel) deckLabel.textContent = view.deckCount;
+  const deckDrawButton = document.getElementById('closed-deck-btn');
+  if (deckDrawButton) {
+    deckDrawButton.setAttribute('aria-disabled', String(!(isMyTurn && view.phase === 'draw')));
+    deckDrawButton.setAttribute('aria-label', isMyTurn && view.phase === 'draw'
+      ? 'Draw a card from the deck' : 'Deck. Available to draw from on your turn.');
+  }
 
   const dSlot = document.getElementById('discard-slot');
   if (dSlot) {
@@ -1536,8 +1818,10 @@ function renderView(view) {
     statusEl.textContent = view.revealActive
       ? `Round over — ${winner ? winner.name : 'Player'}'s melds are being revealed.`
       : isMyTurn
-      ? (view.phase === 'draw' ? `YOUR TURN — Draw from Deck${view.canPickupDiscard ? ' or Discard' : ''}` : 'YOUR TURN — Form Set, Discard, or Declare')
-      : `Waiting for ${active ? active.name : 'player'} (${view.phase})...`;
+      ? (view.phase === 'draw'
+        ? `YOUR TURN — Draw a card${view.canPickupDiscard ? ' from the deck or discard pile' : ' from the deck'}.`
+        : 'YOUR TURN — Form a set, discard, or declare.')
+      : `Waiting for ${active ? active.name : 'player'} to ${view.phase === 'draw' ? 'draw a card' : 'finish their turn'}…`;
   }
   const lastActionEl = document.getElementById('last-action-bar');
   if (lastActionEl) lastActionEl.textContent = view.lastActionText || '';
@@ -1589,8 +1873,31 @@ function renderView(view) {
           if (suppressHandClick) { suppressHandClick = false; return; }
           if (Engine.selectedCardIds.has(c.uid)) Engine.selectedCardIds.delete(c.uid);
           else Engine.selectedCardIds.add(c.uid);
+          handFocusUid = c.uid;
           renderView(latestView);
         }
+      });
+      cardEl.addEventListener('keydown', event => {
+        const cards = [...handDiv.querySelectorAll('.playing-card[data-card-uid]')];
+        const currentIndex = cards.indexOf(cardEl);
+        if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          cards[event.key === 'Home' ? 0 : cards.length - 1]?.focus();
+          return;
+        }
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        if (event.ctrlKey || event.metaKey) {
+          const from = localHandOrder.indexOf(c.uid);
+          const to = Math.max(0, Math.min(localHandOrder.length - 1, from + (event.key === 'ArrowRight' ? 1 : -1)));
+          if (from !== to) {
+            [localHandOrder[from], localHandOrder[to]] = [localHandOrder[to], localHandOrder[from]];
+            handFocusUid = c.uid;
+            renderView(latestView);
+          }
+          return;
+        }
+        cards[currentIndex + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
       });
       cardEl.draggable = true;
       cardEl.ondragstart = event => {
@@ -1655,13 +1962,26 @@ function renderView(view) {
         divider.title = 'Remove this hand divider';
         divider.setAttribute('role', 'button');
         divider.setAttribute('aria-label', 'Remove hand divider');
+        divider.tabIndex = 0;
         divider.onclick = () => {
           localHandDividers = localHandDividers.filter(id => id !== c.uid);
           renderView(latestView);
         };
+        divider.onkeydown = event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            divider.click();
+          }
+        };
         handDiv.appendChild(divider);
       }
     });
+    if (handFocusUid !== null) {
+      const focusedCard = [...handDiv.querySelectorAll('.playing-card[data-card-uid]')]
+        .find(card => Number(card.dataset.cardUid) === handFocusUid);
+      handFocusUid = null;
+      focusedCard?.focus({ preventScroll: true });
+    }
   }
 
   const selCount = Engine.selectedCardIds.size;
@@ -1713,16 +2033,123 @@ function genCode() {
   return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 }
 
+function bindHostPeer(peer) {
+  peer.on('open', () => updateConnectionStatus('connected', 'Room online'));
+  peer.on('connection', conn => {
+    conn.on('data', msg => {
+      if (msg.type === 'JOIN_REQUEST') {
+        const s = Engine.state;
+        const existing = s.players.find(player => !player.isBot
+          && ((msg.reconnectToken && player.reconnectToken === msg.reconnectToken)
+            || (!msg.reconnectToken && player.name.toLowerCase() === String(msg.name || '').toLowerCase())));
+        if (existing) {
+          const previousPeerId = existing.peerId;
+          existing.peerId = conn.peer;
+          existing.connected = true;
+          Engine.recordAction(`${existing.name} reconnected.`);
+          if (previousPeerId && previousPeerId !== conn.peer) {
+            const previousConnection = Engine.connections[previousPeerId];
+            delete Engine.connections[previousPeerId];
+            if (previousConnection?.open) previousConnection.close();
+          }
+          Engine.connections[conn.peer] = conn;
+          Engine.broadcastState();
+          return;
+        }
+        if (s.players.length >= 8 || (s.started && !s.roundOver)) {
+          conn.send({ type: 'JOIN_REJECTED', reason: 'Room full or round in progress.' });
+          return;
+        }
+        const maxScore = s.players.length ? Math.max(...s.players.map(player => player.totalScore)) : 0;
+        s.players.push({
+          seat: s.players.length, peerId: conn.peer, name: msg.name, reconnectToken: msg.reconnectToken,
+          isBot: false, connected: true, hand: [], totalScore: maxScore, hasUnlocked: false,
+          glow: false, shown: [], jokerFlash: false
+        });
+        Engine.recordAction(`${msg.name} joined the room.`);
+        Engine.connections[conn.peer] = conn;
+        Engine.broadcastState();
+      } else if (msg.type === 'PLAYER_ACTION') {
+        const player = Engine.state.players.find(item => item.peerId === conn.peer);
+        if (player) Engine.handleAction(player.seat, msg.action);
+      }
+    });
+    conn.on('close', () => {
+      const player = Engine.state.players.find(item => item.peerId === conn.peer);
+      if (!player) return;
+      player.connected = false;
+      Engine.recordAction(`${player.name} disconnected.`);
+      delete Engine.connections[conn.peer];
+      Engine.broadcastState();
+      Engine.scheduleBotIfNeeded();
+    });
+  });
+  peer.on('error', error => {
+    document.getElementById('lobby-error').textContent = 'Connection error: ' + error.message;
+    updateConnectionStatus('offline', 'Room connection error');
+  });
+  peer.on('disconnected', () => {
+    updateConnectionStatus('reconnecting', 'Room signaling reconnecting…');
+    if (peer.disconnected) peer.reconnect();
+  });
+}
+
+function resumeHostedRoom(snapshot) {
+  if (Engine.peer) Engine.peer.destroy();
+  Engine.isHost = true;
+  Engine.myName = snapshot.hostName || 'Host';
+  hostRoomCode = snapshot.roomCode;
+  Engine.state = snapshot.state;
+  Engine.connections = {};
+  const hostSeat = Number.isInteger(snapshot.hostSeat) && snapshot.state.players[snapshot.hostSeat]
+    ? snapshot.hostSeat
+    : 0;
+  Engine.state.players.forEach((player, index) => {
+    player.peerId = null;
+    player.connected = player.isBot;
+    if (index === hostSeat) player.connected = true;
+  });
+  updateConnectionStatus('reconnecting', 'Restoring hosted room…');
+  const peer = new Peer('RUMMY7-' + hostRoomCode);
+  Engine.peer = peer;
+  peer.on('open', id => {
+    Engine.myPeerId = id;
+    Engine.state.players[hostSeat].peerId = id;
+    Engine.state.players[hostSeat].name = Engine.myName;
+    document.getElementById('setup-step').classList.add('hidden');
+    document.getElementById('waiting-room').classList.remove('hidden');
+    document.getElementById('host-controls').classList.remove('hidden');
+    document.getElementById('display-room-code').textContent = hostRoomCode;
+    const inviteUrl = new URL(window.location.href);
+    inviteUrl.searchParams.set('room', hostRoomCode);
+    window.history.replaceState(null, '', inviteUrl);
+    updateConnectionStatus('connected', 'Hosted room restored');
+    document.getElementById('btn-resume-host').disabled = false;
+    document.getElementById('btn-resume-host').textContent = 'Resume Hosted Room';
+    Engine.resumeTimers();
+    Engine.broadcastState();
+  });
+  document.getElementById('btn-resume-host').disabled = true;
+  document.getElementById('btn-resume-host').textContent = 'Restoring room…';
+  peer.on('error', () => {
+    document.getElementById('btn-resume-host').disabled = false;
+    document.getElementById('btn-resume-host').textContent = 'Try Resume Again';
+  });
+  bindHostPeer(peer);
+}
+
 document.getElementById('btn-create-room').onclick = () => {
   enableTurnAudio();
   const name = document.getElementById('player-name-input').value.trim() || 'Host';
   savePreference('name', name);
   Engine.myName = name; Engine.isHost = true;
   const code = genCode(), peerId = 'RUMMY7-' + code;
+  hostRoomCode = code;
   savePreference('last-room', code);
   const peer = new Peer(peerId); Engine.peer = peer;
   peer.on('open', id => {
     Engine.myPeerId = id;
+    updateConnectionStatus('connected', 'Room online');
     Engine.state.players.push({ seat: 0, peerId: id, name, isBot: false, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
     document.getElementById('setup-step').classList.add('hidden');
     document.getElementById('waiting-room').classList.remove('hidden');
@@ -1733,63 +2160,116 @@ document.getElementById('btn-create-room').onclick = () => {
     window.history.replaceState(null, '', inviteUrl);
     Engine.broadcastState();
   });
-  peer.on('connection', conn => {
-    conn.on('data', msg => {
-      if (msg.type === 'JOIN_REQUEST') {
-        const s = Engine.state;
-        const existing = s.players.find(p => !p.isBot && p.name.toLowerCase() === msg.name.toLowerCase());
-        if (existing) { existing.peerId = conn.peer; existing.connected = true; Engine.connections[conn.peer] = conn; Engine.broadcastState(); return; }
-        if (s.players.length >= 8 || (s.started && !s.roundOver)) { conn.send({ type: 'JOIN_REJECTED', reason: 'Room full or round in progress.' }); return; }
-        const maxScore = s.players.length ? Math.max(...s.players.map(p => p.totalScore)) : 0;
-        s.players.push({ seat: s.players.length, peerId: conn.peer, name: msg.name, isBot: false, connected: true, hand: [], totalScore: maxScore, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
-        Engine.connections[conn.peer] = conn;
-        Engine.broadcastState();
-      } else if (msg.type === 'PLAYER_ACTION') {
-        const p = Engine.state.players.find(pl => pl.peerId === conn.peer);
-        if (p) Engine.handleAction(p.seat, msg.action);
-      }
-    });
-    conn.on('close', () => {
-      const p = Engine.state.players.find(pl => pl.peerId === conn.peer);
-      if (p) { p.connected = false; delete Engine.connections[conn.peer]; Engine.broadcastState(); Engine.scheduleBotIfNeeded(); }
-    });
-  });
-  peer.on('error', err => { document.getElementById('lobby-error').textContent = 'Connection error: ' + err.message; });
+  bindHostPeer(peer);
 };
+const savedHostSnapshot = readHostSnapshot();
+if (savedHostSnapshot) {
+  document.getElementById('btn-resume-host').classList.remove('hidden');
+  document.getElementById('btn-resume-host').onclick = () => resumeHostedRoom(savedHostSnapshot);
+}
+
+function scheduleGuestReconnect(code, generation) {
+ if (generation !== guestConnectionGeneration || Engine.isHost) return;
+ if (navigator.onLine === false) {
+   updateConnectionStatus('offline', 'Browser is offline — waiting for network');
+   return;
+ }
+ updateConnectionStatus('reconnecting', 'Connection interrupted — reconnecting…');
+ if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
+ const delay = Math.min(1500 * (2 ** Math.min(guestReconnectAttempt, 3)), 12000);
+ guestReconnectAttempt++;
+ guestReconnectTimer = setTimeout(() => startGuestConnection(code, true), delay);
+}
+
+function startGuestConnection(code, isRetry = false) {
+ const normalizedCode = String(code || '').trim().toUpperCase();
+ if (!/^[A-Z0-9]{4,6}$/.test(normalizedCode)) {
+   document.getElementById('lobby-error').textContent = 'Room codes must be 4–6 letters or numbers.';
+   return;
+ }
+ guestRoomCode = normalizedCode;
+ if (!isRetry) guestReconnectAttempt = 0;
+ if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
+ const generation = ++guestConnectionGeneration;
+ if (Engine.hostConn) Engine.hostConn.close();
+ if (Engine.peer && !Engine.isHost) Engine.peer.destroy();
+
+ const name = document.getElementById('player-name-input').value.trim() || 'Player';
+ const reconnectToken = getReconnectToken();
+ savePreference('name', name);
+ savePreference('last-room', normalizedCode);
+ Engine.myName = name;
+ Engine.isHost = false;
+ updateConnectionStatus('reconnecting', isRetry ? 'Reconnecting to room…' : 'Connecting to room…');
+ const peer = new Peer();
+ Engine.peer = peer;
+ peer.on('open', id => {
+   if (generation !== guestConnectionGeneration) return;
+   Engine.myPeerId = id;
+   const conn = peer.connect('RUMMY7-' + normalizedCode);
+   Engine.hostConn = conn;
+   conn.on('open', () => {
+     if (generation !== guestConnectionGeneration) return;
+     guestReconnectAttempt = 0;
+     updateConnectionStatus('connected', 'Connected to room');
+     document.getElementById('setup-step').classList.add('hidden');
+     document.getElementById('waiting-room').classList.remove('hidden');
+     document.getElementById('guest-wait-msg').classList.remove('hidden');
+     document.getElementById('display-room-code').textContent = normalizedCode;
+     conn.send({ type: 'JOIN_REQUEST', name, reconnectToken });
+   });
+   conn.on('data', msg => {
+     if (generation !== guestConnectionGeneration) return;
+     if (msg.type === 'STATE_UPDATE') renderView(msg.payload);
+     else if (msg.type === 'JOIN_REJECTED') {
+       ++guestConnectionGeneration;
+       if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
+       if (Engine.hostConn) Engine.hostConn.close();
+       Engine.hostConn = null;
+       if (Engine.peer) Engine.peer.destroy();
+       Engine.peer = null;
+       document.getElementById('lobby-error').textContent = msg.reason;
+       document.getElementById('setup-step').classList.remove('hidden');
+       document.getElementById('waiting-room').classList.add('hidden');
+       updateConnectionStatus('offline', 'Could not join this room');
+     }
+   });
+   conn.on('close', () => {
+     if (generation === guestConnectionGeneration) scheduleGuestReconnect(normalizedCode, generation);
+   });
+   conn.on('error', () => scheduleGuestReconnect(normalizedCode, generation));
+ });
+ peer.on('error', error => {
+   if (generation !== guestConnectionGeneration) return;
+   document.getElementById('lobby-error').textContent = `Connection issue: ${error.message}`;
+   scheduleGuestReconnect(normalizedCode, generation);
+ });
+}
 
 document.getElementById('btn-join-room').onclick = () => {
-  enableTurnAudio();
-  const name = document.getElementById('player-name-input').value.trim() || 'Player';
-  const code = document.getElementById('room-code-input').value.trim().toUpperCase();
-  if (code.length < 4 || code.length > 6) { document.getElementById('lobby-error').textContent = 'Room codes must be 4–6 characters.'; return; }
-  savePreference('name', name);
-  savePreference('last-room', code);
-  Engine.myName = name; Engine.isHost = false;
-  const peer = new Peer(); Engine.peer = peer;
-  peer.on('open', id => {
-    Engine.myPeerId = id;
-    const conn = peer.connect('RUMMY7-' + code); Engine.hostConn = conn;
-    conn.on('open', () => {
-      document.getElementById('setup-step').classList.add('hidden');
-      document.getElementById('waiting-room').classList.remove('hidden');
-      document.getElementById('guest-wait-msg').classList.remove('hidden');
-      document.getElementById('display-room-code').textContent = code;
-      conn.send({ type: 'JOIN_REQUEST', name });
-    });
-    conn.on('data', msg => {
-      if (msg.type === 'STATE_UPDATE') renderView(msg.payload);
-      else if (msg.type === 'JOIN_REJECTED') { alert(msg.reason); location.reload(); }
-    });
-  });
+ enableTurnAudio();
+ startGuestConnection(document.getElementById('room-code-input').value);
+};
+document.getElementById('btn-reconnect-room').onclick = () => {
+ enableTurnAudio();
+ startGuestConnection(document.getElementById('room-code-input').value);
 };
 const roomCodeInput = document.getElementById('room-code-input');
 const joinRoomButton = document.getElementById('btn-join-room');
 const playerNameInput = document.getElementById('player-name-input');
 playerNameInput.value = loadPreference('name');
 playerNameInput.addEventListener('input', () => savePreference('name', playerNameInput.value));
+applyDisplaySettings();
+const reconnectRoomButton = document.getElementById('btn-reconnect-room');
+const lastRoomPreference = loadPreference('last-room').toUpperCase();
+if (/^[A-Z0-9]{4,6}$/.test(lastRoomPreference)) reconnectRoomButton.classList.remove('hidden');
 roomCodeInput.oninput = () => {
   const length = roomCodeInput.value.trim().length;
   joinRoomButton.disabled = length < 4 || length > 6;
+  const isLastRoom = /^[A-Z0-9]{4,6}$/i.test(roomCodeInput.value.trim())
+    && roomCodeInput.value.trim().toUpperCase() === loadPreference('last-room').toUpperCase();
+  reconnectRoomButton.classList.toggle('hidden', !isLastRoom);
+  joinRoomButton.textContent = isLastRoom ? 'Join / Reconnect' : 'Join Room';
 };
 const inviteRoomCode = new URLSearchParams(window.location.search).get('room') || loadPreference('last-room');
 if (inviteRoomCode && /^[A-Z0-9]{4,6}$/i.test(inviteRoomCode)) {
@@ -1807,6 +2287,28 @@ document.getElementById('btn-copy-invite').onclick = async () => {
     status.style.color = '#fca5a5';
   }
 };
+document.getElementById('btn-copy-room').onclick = async () => {
+  const status = document.getElementById('invite-copy-status');
+  try {
+    await navigator.clipboard.writeText(document.getElementById('display-room-code').textContent.trim());
+    status.textContent = 'Room code copied.';
+    status.style.color = '#86efac';
+  } catch (error) {
+    status.textContent = `Could not copy the room code: ${error.message}`;
+    status.style.color = '#fca5a5';
+  }
+};
+
+window.addEventListener('offline', () => updateConnectionStatus('offline', 'Browser is offline'));
+window.addEventListener('online', () => {
+  if (!Engine.isHost && guestRoomCode && !Engine.hostConn?.open) {
+    updateConnectionStatus('reconnecting', 'Network restored — reconnecting…');
+    startGuestConnection(guestRoomCode, true);
+  } else if (Engine.isHost && Engine.peer?.disconnected) {
+    updateConnectionStatus('reconnecting', 'Room signaling reconnecting…');
+    Engine.peer.reconnect();
+  } else updateConnectionStatus('connected', Engine.isHost ? 'Room online' : 'Connected to room');
+});
 
 document.getElementById('btn-add-bot').onclick = () => {
   if (!Engine.isHost || Engine.state.players.length >= 8) return;
@@ -1827,6 +2329,7 @@ document.getElementById('btn-play-again').onclick = () => {
   Engine.selectedCardIds.clear();
   Engine.state.players.forEach(player => { player.totalScore = 0; });
   Engine.state.roundHistory = [];
+  Engine.state.actionHistory = [];
   Engine.state.matchOver = false;
   Engine.startRound(1);
 };
@@ -1844,6 +2347,48 @@ document.getElementById('btn-close-scoreboard').onclick = () => {
 scoreboardModal.onclick = event => {
   if (event.target === scoreboardModal) scoreboardModal.classList.add('hidden');
 };
+const settingsModal = document.getElementById('settings-modal');
+document.getElementById('btn-open-settings').onclick = () => {
+  applyDisplaySettings();
+  settingsModal.classList.remove('hidden');
+  document.getElementById('setting-large-cards').focus();
+};
+document.getElementById('btn-close-settings').onclick = () => {
+  settingsModal.classList.add('hidden');
+  document.getElementById('btn-open-settings').focus();
+};
+settingsModal.onclick = event => {
+  if (event.target === settingsModal) settingsModal.classList.add('hidden');
+};
+[
+  ['setting-large-cards', 'large-cards'],
+  ['setting-high-contrast', 'high-contrast'],
+  ['setting-suit-labels', 'suit-labels'],
+  ['setting-compact-scoreboard', 'compact-scoreboard'],
+  ['setting-reduce-motion', 'reduce-motion']
+].forEach(([controlId, preference]) => {
+  document.getElementById(controlId).addEventListener('change', event => {
+    savePreference(preference, event.target.checked ? 'on' : 'off');
+    applyDisplaySettings();
+  });
+});
+document.getElementById('setting-sound').addEventListener('change', event => {
+  savePreference('sound', event.target.checked ? 'on' : 'off');
+  if (event.target.checked) enableTurnAudio();
+});
+const actionLogModal = document.getElementById('action-log-modal');
+document.getElementById('btn-open-action-log').onclick = () => {
+  renderActionHistory(latestView || { actionHistory: [] });
+  actionLogModal.classList.remove('hidden');
+  document.getElementById('btn-close-action-log').focus();
+};
+document.getElementById('btn-close-action-log').onclick = () => {
+  actionLogModal.classList.add('hidden');
+  document.getElementById('btn-open-action-log').focus();
+};
+actionLogModal.onclick = event => {
+  if (event.target === actionLogModal) actionLogModal.classList.add('hidden');
+};
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !scoreboardModal.classList.contains('hidden')) {
     scoreboardModal.classList.add('hidden');
@@ -1853,6 +2398,14 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && rulesModal && !rulesModal.classList.contains('hidden')) {
     rulesModal.classList.add('hidden');
     document.getElementById('btn-open-rules').focus();
+  }
+  if (event.key === 'Escape' && !settingsModal.classList.contains('hidden')) {
+    settingsModal.classList.add('hidden');
+    document.getElementById('btn-open-settings').focus();
+  }
+  if (event.key === 'Escape' && !actionLogModal.classList.contains('hidden')) {
+    actionLogModal.classList.add('hidden');
+    document.getElementById('btn-open-action-log').focus();
   }
 });
 const rulesModal = document.getElementById('rules-modal');
@@ -1906,7 +2459,18 @@ document.getElementById('btn-share-results').onclick = async () => {
     status.classList.remove('hidden');
   }
 };
-document.getElementById('closed-deck-btn').onclick = () => Engine.sendAction({ type: 'DRAW_DECK' });
+const deckDrawButton = document.getElementById('closed-deck-btn');
+deckDrawButton.onclick = () => {
+  if (latestView && latestView.currentSeat === latestView.mySeat && latestView.phase === 'draw' && !latestView.roundOver) {
+    Engine.sendAction({ type: 'DRAW_DECK' });
+  }
+};
+deckDrawButton.onkeydown = event => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    deckDrawButton.click();
+  }
+};
 document.getElementById('btn-form-set').onclick = () => {
   const ids = [...Engine.selectedCardIds];
   Engine.selectedCardIds.clear();

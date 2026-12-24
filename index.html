@@ -72,12 +72,12 @@
   #player-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; gap: 3px; margin-top: 0; }
   #status-bar { flex: 0 0 auto; margin-bottom: 2px; }
   #last-action-bar { flex: 0 0 auto; margin-bottom: 2px !important; }
-  #shown-melds-area { flex: 0 1 auto; flex-wrap: nowrap; justify-content: flex-start; max-height: 96px; overflow-x: auto; overflow-y: hidden; margin-bottom: 2px; }
+  #shown-melds-area { flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-start; max-height: 96px; overflow-x: auto; overflow-y: hidden; margin-bottom: 2px; }
   .shown-meld-group { flex: 0 0 auto; }
   #hand-risk-badge { flex: 0 0 auto; margin-bottom: 0; }
   #hand-tools { flex: 0 0 auto; margin: 0; }
   #hand-tools button { padding: 5px 9px; }
-  #hand-container { flex: 1 1 auto; min-height: 72px; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; align-items: center; scrollbar-width: thin; }
+  #hand-container { flex: 1 1 112px; min-height: 112px; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; align-items: center; scrollbar-width: thin; }
   #hand-container .playing-card { flex: 0 0 64px; }
   #action-controls { flex: 0 0 auto; gap: 6px; margin-top: 2px; padding-bottom: env(safe-area-inset-bottom, 0px); }
   #action-controls button { padding: 8px 10px; }
@@ -216,9 +216,32 @@
     scroll-behavior: auto !important; transition-duration: 0.01ms !important;
   }
   :focus-visible { outline: 2px solid #e8cf91; outline-offset: 2px; }
-  #connection-status { font-size: 0.76rem; color: #d7e3da; padding: 4px 8px; border-radius: 4px; background: #37463c; }
-  #connection-status[data-state="reconnecting"] { color: #fff0bd; background: #785f2c; }
-  #connection-status[data-state="offline"] { color: #ffe0dc; background: #793f3b; }
+  #turn-timer-badge {
+    position: fixed; z-index: 40; left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: min(260px, calc(100vw - 24px)); white-space: normal;
+  }
+  #room-chat {
+    position: fixed; z-index: 45; right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: min(320px, calc(100vw - 24px));
+  }
+  #room-chat.lobby-chat { z-index: 110; }
+  #room-chat-toggle { width: 100%; text-align: left; background: #315d3e; border: 1px solid #a3d8ad; }
+  #room-chat-panel {
+    margin-bottom: 6px; padding: 8px; border: 1px solid #65836b; border-radius: 8px;
+    background: rgba(16, 43, 28, 0.98); box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  }
+  #room-chat-messages {
+    display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto;
+    list-style: none; margin: 0 0 8px; user-select: text;
+  }
+  #room-chat-messages li { overflow-wrap: anywhere; font-size: 0.8rem; color: #e2e8e0; }
+  #room-chat-messages strong { color: var(--gold); }
+  #room-chat-form { display: flex; gap: 5px; }
+  #room-chat-input { min-width: 0; margin: 0; padding: 8px; font-size: 0.82rem; }
+  #room-chat-form button { flex: 0 0 auto; padding: 7px 10px; }
+  #room-chat-status { min-height: 1em; margin-top: 4px; color: #fca5a5; font-size: 0.72rem; }
   .player-connection { font-size: 0.66rem; white-space: nowrap; }
   .player-connection[data-state="connected"] { color: #b8d7bf; }
   .player-connection[data-state="offline"] { color: #f0aaa3; }
@@ -233,9 +256,6 @@
   .action-log li { padding: 8px 10px; border-bottom: 1px solid #46534a; color: #e2e8e0; font-size: 0.88rem; }
   .action-log li:nth-child(even) { background: rgba(255,255,255,0.035); }
   .action-log, table, #status-bar, .subtitle, .rules-list { user-select: text; }
-  .settings-list { display: grid; gap: 12px; color: #e2e8e0; margin: 18px 0; }
-  .settings-list label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-  .settings-list input { width: auto; margin: 0; accent-color: #7ca889; }
   .score-table-wrap { max-width: 100%; }
   #scoreboard-modal .modal-card { max-width: min(94vw, 760px); }
   #scoreboard-modal table { min-width: 420px; }
@@ -258,8 +278,6 @@
       align-items: center; justify-content: stretch; gap: 4px; padding: 5px;
     }
     #round-indicator-badge { grid-column: 1 / 3; }
-    #turn-timer-badge { grid-column: 3 / 5; text-align: center; }
-    #connection-status { grid-column: 1 / -1; text-align: center; }
     #score-pills-container, #reaction-controls { grid-column: 1 / -1; }
     #score-pills-container { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
     #score-pills-container .score-pill { flex: 0 0 auto; }
@@ -294,7 +312,8 @@
     #hand-tools button { padding: 4px 8px; font-size: 0.68rem; }
     body.large-cards #hand-container .playing-card { flex-basis: 48px; width: 48px; height: 72px; }
     body.large-cards #hand-container .playing-card:not(:first-child) { margin-left: -22px; }
-    .settings-list { font-size: 0.95rem; }
+    #turn-timer-badge { left: 6px; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); font-size: 0.72rem; }
+    #room-chat { right: 6px; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); width: min(280px, calc(100vw - 12px)); }
     #scoreboard-modal .modal-card { padding: 18px 12px; }
     #scoreboard-modal table { min-width: 360px; }
   }
@@ -323,8 +342,7 @@
   @media (max-width: 600px) and (max-height: 500px) {
     #score-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px 4px; }
     #round-indicator-badge { grid-column: 1 / 2; font-size: 0.68rem; padding: 3px; white-space: nowrap; }
-    #turn-timer-badge { grid-column: 2 / 4; font-size: 0.72rem !important; padding: 3px; white-space: nowrap; }
-    #connection-status { grid-column: 4 / 5; font-size: 0.62rem; padding: 3px 2px; white-space: nowrap; }
+    #turn-timer-badge { font-size: 0.66rem; padding: 3px; }
     #score-pills-container, #reaction-controls { display: none; }
     #score-strip > button { padding: 5px 2px; font-size: 0.62rem; }
     #opponents-bar { max-height: 42px; padding-block: 2px; }
@@ -479,22 +497,6 @@
   </div>
 </div>
 
-<div id="settings-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-  <div class="modal-card scoreboard-modal-card">
-    <button id="btn-close-settings" class="scoreboard-close" aria-label="Close settings" title="Close">×</button>
-    <h1 id="settings-title">Display &amp; Accessibility</h1>
-    <p class="subtitle">These preferences affect only your screen. Use ←/→ to navigate cards, Enter/Space to select, and Ctrl+←/→ to reorder.</p>
-    <div class="settings-list">
-      <label><input id="setting-large-cards" type="checkbox" /> Larger cards</label>
-      <label><input id="setting-high-contrast" type="checkbox" /> Higher contrast</label>
-      <label><input id="setting-suit-labels" type="checkbox" /> Show suit names on cards</label>
-      <label><input id="setting-compact-scoreboard" type="checkbox" /> Compact scoreboard</label>
-      <label><input id="setting-reduce-motion" type="checkbox" /> Reduce animations</label>
-      <label><input id="setting-sound" type="checkbox" /> Turn sounds on</label>
-    </div>
-  </div>
-</div>
-
 <div id="action-log-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="action-log-title">
   <div class="modal-card scoreboard-modal-card">
     <button id="btn-close-action-log" class="scoreboard-close" aria-label="Close action history" title="Close">×</button>
@@ -510,7 +512,6 @@
   <div id="score-strip">
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
     <span id="turn-timer-badge" class="round-badge turn-timer">Waiting for turn timer...</span>
-    <span id="connection-status" data-state="connected" role="status" aria-live="polite">Connected</span>
     <div id="score-pills-container" class="score-pills"></div>
     <div id="reaction-controls" aria-label="Quick reactions">
       <button class="reaction-button" data-reaction="👏 Nice!">👏 Nice!</button>
@@ -522,7 +523,6 @@
     </div>
     <button id="btn-open-scoreboard" class="btn-gold">Scoreboard</button>
     <button id="btn-open-action-log" class="btn-ghost">History</button>
-    <button id="btn-open-settings" class="btn-ghost">Display settings</button>
     <button id="btn-open-rules" class="btn-ghost" aria-label="Rules and scoring">? Rules</button>
   </div>
   <div id="joker-flash-banner" class="hidden"></div>
@@ -559,6 +559,18 @@
     </div>
   </div>
 </div>
+
+<aside id="room-chat" class="hidden" aria-label="Room chat">
+  <div id="room-chat-panel" class="hidden">
+    <ol id="room-chat-messages" aria-live="polite"></ol>
+    <form id="room-chat-form">
+      <input id="room-chat-input" type="text" maxlength="300" autocomplete="off" aria-label="Chat message" placeholder="Message the room" />
+      <button class="btn-green" type="submit">Send</button>
+    </form>
+    <p id="room-chat-status" role="status" aria-live="polite"></p>
+  </div>
+  <button id="room-chat-toggle" type="button" aria-expanded="false">Room chat</button>
+</aside>
 
 <script>
 const SUITS = ['hearts', 'clubs', 'diamonds', 'spades'];
@@ -858,6 +870,7 @@ const Engine = {
     revealActive: false, roundWinner: null, roundSummary: [], roundHistory: [],
     actionHistory: [],
     lastActionText: '', lastActionType: '', lastActionCardUid: null, lastActionId: 0,
+    lastDrawnFromDiscardUid: null, chatMessages: [],
     reactionSequence: 0, lastReaction: null, celebrationId: 0, matchOver: false
   },
   buildDeck() {
@@ -887,6 +900,7 @@ const Engine = {
     if (this.revealTimerHandle) clearTimeout(this.revealTimerHandle);
     this.revealTimerHandle = null;
     s.lastActionText = announcement; s.lastActionType = ''; s.lastActionCardUid = null;
+    s.lastDrawnFromDiscardUid = null;
     s.phase = 'draw'; s.currentSeat = (roundIdx - 1) % s.players.length;
     if (announcement) this.recordAction(announcement);
     this.recordAction(`Round ${roundIdx} started.`);
@@ -1032,9 +1046,7 @@ const Engine = {
       return;
     }
 
-    if (s.currentSeat !== seat) return;
-
-    if (action.type === 'FORM_SET' && (s.phase === 'discard' || (s.phase === 'draw' && !player.firstDrawTaken))) {
+    if (action.type === 'FORM_SET') {
       const sel = player.hand.filter(c => action.cardIds.includes(c.uid));
       const chk = validateMeld(sel, player, s.additionalRank);
       if (!chk.valid || player.shown.length >= 4 || player.hand.length - sel.length < 1) return;
@@ -1044,12 +1056,12 @@ const Engine = {
       player.hand = player.hand.filter(c => !ids.has(c.uid));
       player.shown.push({ type: chk.type, cards: sel });
       this.recordAction(`${player.name} laid a ${chk.type} meld.`);
-      if (!player.hasUnlocked && (chk.type === 'real' || chk.type === 'japan')) {
-        if (s.phase === 'draw' && !player.firstDrawTaken) triggerUnlock(player);
-      }
+      if (!player.hasUnlocked && !player.firstDrawTaken && (chk.type === 'real' || chk.type === 'japan')) triggerUnlock(player);
       this.broadcastState();
       return;
     }
+
+    if (s.currentSeat !== seat) return;
 
     if (action.type === 'DRAW_DECK' && s.phase === 'draw') {
       if (!s.deck.length) {
@@ -1064,6 +1076,7 @@ const Engine = {
         const drawn = s.deck.pop();
         player.hand.push(drawn);
         player.firstDrawTaken = true;
+        s.lastDrawnFromDiscardUid = null;
         s.lastActionText = `${player.name} drew from the deck.`;
         this.recordAction(s.lastActionText);
         s.lastActionType = 'draw'; s.lastActionCardUid = drawn.uid; s.lastActionId++;
@@ -1074,6 +1087,7 @@ const Engine = {
       const card = s.discard.pop();
       player.hand.push(card);
       player.firstDrawTaken = true;
+      s.lastDrawnFromDiscardUid = card.uid;
       s.lastActionText = `${player.name} picked up ${card.isPrintedJoker ? 'JKR' : `${rankLabel(card.rank)} ${SUIT_SYMBOLS[card.suit]}`} from the discard.`;
       this.recordAction(s.lastActionText);
       s.lastActionType = 'draw'; s.lastActionCardUid = card.uid; s.lastActionId++;
@@ -1084,6 +1098,7 @@ const Engine = {
       if (idx === -1 || player.hand[idx].isPrintedJoker || player.hand.length <= 1) return;
       const [discarded] = player.hand.splice(idx, 1);
       s.discard.push(discarded);
+      s.lastDrawnFromDiscardUid = null;
       s.lastActionText = `${player.name} discarded ${discarded.isPrintedJoker ? 'JKR' : `${rankLabel(discarded.rank)} ${SUIT_SYMBOLS[discarded.suit]}`}.`;
       this.recordAction(s.lastActionText);
       s.lastActionType = 'discard'; s.lastActionCardUid = discarded.uid; s.lastActionId++;
@@ -1192,7 +1207,8 @@ const Engine = {
       }
     }
 
-    const discardable = player.hand.filter(card => !card.isPrintedJoker && player.hand.length > 1);
+    const discardable = player.hand.filter(card => !card.isPrintedJoker
+      && card.uid !== s.lastDrawnFromDiscardUid && player.hand.length > 1);
     if (!discardable.length) return;
     let bestDiscard = null;
     let bestPenalty = Infinity;
@@ -1239,9 +1255,9 @@ const Engine = {
             return;
           }
         }
-        const discardable = curr.hand.filter(c => !c.isPrintedJoker)
+        const discardable = curr.hand.filter(c => !c.isPrintedJoker && c.uid !== s.lastDrawnFromDiscardUid)
           .sort((a, b) => cardPointValue(b, s.additionalRank) - cardPointValue(a, s.additionalRank));
-        const pick = discardable[0] || curr.hand[0];
+        const pick = discardable[0] || curr.hand.find(c => c.uid !== s.lastDrawnFromDiscardUid);
         if (pick) this.handleAction(curr.seat, { type: 'DISCARD', cardId: pick.uid });
       }, 650);
     }, 650);
@@ -1259,6 +1275,20 @@ const Engine = {
     this.broadcastState();
     if (conn) conn.close();
     if (this.state.currentSeat === seat) this.scheduleBotIfNeeded();
+  },
+
+  addChatMessage(seat, text) {
+    const player = this.state.players[seat];
+    const message = typeof text === 'string' ? text.trim() : '';
+    if (!player || !message || message.length > 300) return false;
+    const messages = this.state.chatMessages || (this.state.chatMessages = []);
+    messages.push({
+      id: (messages[messages.length - 1]?.id || 0) + 1,
+      seat, name: player.name, text: message
+    });
+    if (messages.length > 100) messages.splice(0, messages.length - 100);
+    this.broadcastState();
+    return true;
   },
 
   serializeForSeat(targetSeat) {
@@ -1285,6 +1315,7 @@ const Engine = {
       roundOver: s.roundOver, revealActive: s.revealActive, roundWinner: s.roundWinner,
       roundSummary: s.roundSummary, roundHistory: s.roundHistory, lastActionText: s.lastActionText,
       actionHistory: s.actionHistory,
+      chatMessages: s.chatMessages || [],
       lastActionType: s.lastActionType, lastActionCardUid: s.lastActionCardUid, lastActionId: s.lastActionId,
       lastReaction: s.lastReaction, celebrationId: s.celebrationId,
       matchOver: s.matchOver
@@ -1307,6 +1338,17 @@ const Engine = {
       if (me) this.handleAction(me.seat, action);
     } else if (this.hostConn?.open) this.hostConn.send({ type: 'PLAYER_ACTION', action });
     else updateConnectionStatus('reconnecting', 'Not connected — reconnecting before sending actions');
+  },
+  sendChatMessage(text) {
+    if (this.isHost) {
+      const me = this.state.players.find(p => p.peerId === this.myPeerId);
+      return me ? this.addChatMessage(me.seat, text) : false;
+    }
+    if (this.hostConn?.open) {
+      this.hostConn.send({ type: 'CHAT_MESSAGE', text });
+      return true;
+    }
+    return false;
   }
 };
 let latestView = null;
@@ -1629,12 +1671,30 @@ function updateTurnTimerBadge() {
 }
 
 function updateConnectionStatus(state, message) {
-  for (const id of ['connection-status', 'lobby-connection-status']) {
-    const element = document.getElementById(id);
-    if (!element) continue;
-    element.dataset.state = state;
-    element.textContent = message;
-  }
+  const element = document.getElementById('lobby-connection-status');
+  if (!element) return;
+  element.dataset.state = state;
+  element.textContent = message;
+}
+
+function renderRoomChat(view) {
+  const chat = document.getElementById('room-chat');
+  const list = document.getElementById('room-chat-messages');
+  const toggle = document.getElementById('room-chat-toggle');
+  if (!chat || !list || !toggle) return;
+  const hasJoined = (view.players || []).some(player => player.seat === view.mySeat);
+  chat.classList.toggle('hidden', !hasJoined);
+  chat.classList.toggle('lobby-chat', !view.started);
+  const messages = view.chatMessages || [];
+  list.replaceChildren(...messages.map(message => {
+    const item = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = `${message.name}: `;
+    item.append(name, document.createTextNode(message.text));
+    return item;
+  }));
+  toggle.textContent = `Room chat${messages.length ? ` (${messages.length})` : ''}`;
+  list.scrollTop = list.scrollHeight;
 }
 
 function renderActionHistory(view) {
@@ -1766,6 +1826,7 @@ function renderView(view) {
   const animateActionId = view.lastActionId > seenActionId ? view.lastActionId : 0;
   updateTurnTimerBadge();
   if (!actionLogModal.classList.contains('hidden')) renderActionHistory(view);
+  renderRoomChat(view);
   const lobbyEl = document.getElementById('lobby-overlay');
   const appEl = document.getElementById('game-app');
 
@@ -2108,8 +2169,7 @@ function renderView(view) {
   const formBtn = document.getElementById('btn-form-set');
   const discBtn = document.getElementById('btn-discard');
   const declBtn = document.getElementById('btn-declare');
-  if (formBtn) formBtn.disabled = !(isMyTurn && selCount >= 3 && selCount <= 5
-    && (view.phase === 'discard' || (view.phase === 'draw' && me && !me.firstDrawTaken)));
+  if (formBtn) formBtn.disabled = !(selCount >= 3 && selCount <= 5 && !view.roundOver);
   if (discBtn) discBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
   if (declBtn) declBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
   const reshuffleBtn = document.getElementById('btn-claim-reshuffle');
@@ -2183,6 +2243,9 @@ function bindHostPeer(peer) {
         Engine.recordAction(`${msg.name} joined the room.`);
         Engine.connections[conn.peer] = conn;
         Engine.broadcastState();
+      } else if (msg.type === 'CHAT_MESSAGE') {
+        const player = Engine.state.players.find(item => item.peerId === conn.peer);
+        if (player) Engine.addChatMessage(player.seat, msg.text);
       } else if (msg.type === 'PLAYER_ACTION') {
         const player = Engine.state.players.find(item => item.peerId === conn.peer);
         if (player) Engine.handleAction(player.seat, msg.action);
@@ -2461,34 +2524,25 @@ document.getElementById('btn-close-scoreboard').onclick = () => {
 scoreboardModal.onclick = event => {
   if (event.target === scoreboardModal) scoreboardModal.classList.add('hidden');
 };
-const settingsModal = document.getElementById('settings-modal');
-document.getElementById('btn-open-settings').onclick = () => {
-  applyDisplaySettings();
-  settingsModal.classList.remove('hidden');
-  document.getElementById('setting-large-cards').focus();
+const roomChatPanel = document.getElementById('room-chat-panel');
+const roomChatToggle = document.getElementById('room-chat-toggle');
+roomChatToggle.onclick = () => {
+  const expanded = roomChatPanel.classList.toggle('hidden') === false;
+  roomChatToggle.setAttribute('aria-expanded', String(expanded));
+  if (expanded) document.getElementById('room-chat-input').focus();
 };
-document.getElementById('btn-close-settings').onclick = () => {
-  settingsModal.classList.add('hidden');
-  document.getElementById('btn-open-settings').focus();
-};
-settingsModal.onclick = event => {
-  if (event.target === settingsModal) settingsModal.classList.add('hidden');
-};
-[
-  ['setting-large-cards', 'large-cards'],
-  ['setting-high-contrast', 'high-contrast'],
-  ['setting-suit-labels', 'suit-labels'],
-  ['setting-compact-scoreboard', 'compact-scoreboard'],
-  ['setting-reduce-motion', 'reduce-motion']
-].forEach(([controlId, preference]) => {
-  document.getElementById(controlId).addEventListener('change', event => {
-    savePreference(preference, event.target.checked ? 'on' : 'off');
-    applyDisplaySettings();
-  });
-});
-document.getElementById('setting-sound').addEventListener('change', event => {
-  savePreference('sound', event.target.checked ? 'on' : 'off');
-  if (event.target.checked) enableTurnAudio();
+document.getElementById('room-chat-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = document.getElementById('room-chat-input');
+  const status = document.getElementById('room-chat-status');
+  const text = input.value.trim();
+  if (!text) return;
+  if (Engine.sendChatMessage(text)) {
+    input.value = '';
+    status.textContent = '';
+  } else {
+    status.textContent = 'Chat is unavailable while disconnected.';
+  }
 });
 const actionLogModal = document.getElementById('action-log-modal');
 document.getElementById('btn-open-action-log').onclick = () => {
@@ -2512,10 +2566,6 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && rulesModal && !rulesModal.classList.contains('hidden')) {
     rulesModal.classList.add('hidden');
     document.getElementById('btn-open-rules').focus();
-  }
-  if (event.key === 'Escape' && !settingsModal.classList.contains('hidden')) {
-    settingsModal.classList.add('hidden');
-    document.getElementById('btn-open-settings').focus();
   }
   if (event.key === 'Escape' && !actionLogModal.classList.contains('hidden')) {
     actionLogModal.classList.add('hidden');

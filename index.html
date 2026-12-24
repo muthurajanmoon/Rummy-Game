@@ -95,21 +95,6 @@
   .score-pill.active-turn { border-color: #a3d8ad; background: #315d3e; }
   .score-pill.unlocked { border-color: var(--gold); box-shadow: 0 0 8px var(--gold-glow); }
   .score-pill, .opponent-box { position: relative; }
-  #reaction-controls { display: flex; flex-wrap: wrap; gap: 4px; }
-  .reaction-button { padding: 5px 8px; background: #45684f; font-size: 0.74rem; }
-  .reaction-bubble {
-    position: absolute; z-index: 20; left: 50%; top: -34px; transform: translateX(-50%);
-    padding: 5px 9px; border-radius: 999px; background: #f8fafc; color: #0f172a;
-    font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    pointer-events: none; animation: reaction-pop 2.2s ease-out forwards;
-  }
-  @keyframes reaction-pop {
-    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
-    12% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
-    75% { opacity: 1; }
-    100% { opacity: 0; transform: translate(-50%, -24px) scale(0.95); }
-  }
-
   #opponents-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px; }
   .opponent-box {
     background: var(--panel-bg); border: 2px solid #57765d; border-radius: 8px;
@@ -278,11 +263,9 @@
       align-items: center; justify-content: stretch; gap: 4px; padding: 5px;
     }
     #round-indicator-badge { grid-column: 1 / 3; }
-    #score-pills-container, #reaction-controls { grid-column: 1 / -1; }
+    #score-pills-container { grid-column: 1 / -1; }
     #score-pills-container { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
     #score-pills-container .score-pill { flex: 0 0 auto; }
-    #reaction-controls { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
-    #reaction-controls .reaction-button { flex: 0 0 auto; }
     #score-strip > button { min-width: 0; padding: 7px 3px; font-size: 0.7rem; white-space: nowrap; }
     #opponents-bar { max-height: 78px; padding: 4px; gap: 5px; }
     .opponent-box { min-width: 145px; padding: 5px 7px; }
@@ -319,7 +302,6 @@
   }
   @media (max-width: 600px) and (orientation: landscape) {
     #score-strip { gap: 2px; padding: 3px 5px; }
-    #reaction-controls { display: none; }
     #opponents-bar { max-height: 50px; padding: 2px 4px; gap: 4px; }
     .opponent-box { padding: 3px 6px; min-width: 128px; }
     #table-center { padding: 2px; gap: 10px; }
@@ -343,7 +325,7 @@
     #score-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px 4px; }
     #round-indicator-badge { grid-column: 1 / 2; font-size: 0.68rem; padding: 3px; white-space: nowrap; }
     #turn-timer-badge { font-size: 0.66rem; padding: 3px; }
-    #score-pills-container, #reaction-controls { display: none; }
+    #score-pills-container { display: none; }
     #score-strip > button { padding: 5px 2px; font-size: 0.62rem; }
     #opponents-bar { max-height: 42px; padding-block: 2px; }
     .opponent-box { min-width: 130px; padding: 3px 5px; font-size: 0.68rem; }
@@ -362,7 +344,7 @@
     #action-controls button { min-height: 30px; padding: 4px 1px; font-size: 0.58rem; }
   }
   @media (max-height: 500px) and (min-width: 601px) {
-    #score-pills-container, #reaction-controls { display: none; }
+    #score-pills-container { display: none; }
     #score-strip { padding-block: 3px; gap: 3px; }
     #opponents-bar { max-height: 42px; padding-block: 2px; }
     .opponent-box { min-width: 130px; padding: 3px 5px; font-size: 0.68rem; }
@@ -415,7 +397,7 @@
 <div id="lobby-overlay" class="overlay">
   <div class="modal-card">
     <h1>RUMMY - SEVENS</h1>
-    <p class="subtitle">7 Rounds • 3 Decks • Hidden Indicator • Online Multiplayer</p>
+    <p class="subtitle">7 Rounds • 3 Decks • Closed Joker • Online Multiplayer</p>
     <div id="setup-step">
       <input id="player-name-input" type="text" placeholder="Enter your name" maxlength="16" />
       <div class="row-gap"><button id="btn-create-room" class="btn-green">Create Room (Host)</button></div>
@@ -516,11 +498,6 @@
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
     <span id="turn-timer-badge" class="round-badge turn-timer">Waiting for turn timer...</span>
     <div id="score-pills-container" class="score-pills"></div>
-    <div id="reaction-controls" aria-label="Quick reactions">
-      <button class="reaction-button" data-reaction="⏳ Hurry up!">⏳ Hurry up!</button>
-      <button class="reaction-button" data-reaction="😂">😂</button>
-      <button class="reaction-button" data-reaction="🎉">🎉</button>
-    </div>
     <button id="btn-open-scoreboard" class="btn-gold">Scoreboard</button>
     <button id="btn-open-action-log" class="btn-ghost">History</button>
     <button id="btn-open-rules" class="btn-ghost" aria-label="Rules and scoring">? Rules</button>
@@ -529,7 +506,7 @@
   <div id="opponents-bar"></div>
   <div id="table-center">
         <div class="pile-slot">
-      <span class="pile-label">Indicator</span>
+      <span class="pile-label">Closed Joker</span>
       <div id="indicator-slot" class="card-back indicator-card">HIDDEN</div>
     </div>
 
@@ -871,7 +848,7 @@ const Engine = {
     actionHistory: [],
     lastActionText: '', lastActionType: '', lastActionCardUid: null, lastActionId: 0,
     lastDrawnFromDiscardUid: null, chatMessages: [],
-    reactionSequence: 0, lastReaction: null, celebrationId: 0, matchOver: false
+    celebrationId: 0, matchOver: false
   },
   buildDeck() {
     const deck = [];
@@ -1017,14 +994,6 @@ const Engine = {
   },
   handleAction(seat, action) {
     const s = this.state;
-    if (action.type === 'REACTION') {
-      const allowedReactions = ['⏳ Hurry up!', '😂', '🎉'];
-      const player = s.players[seat];
-      if (!player || !s.started || s.roundOver || !allowedReactions.includes(action.reaction)) return;
-      s.lastReaction = { id: ++s.reactionSequence, seat, name: player.name, text: action.reaction };
-      this.broadcastState();
-      return;
-    }
     if (s.roundOver || s.matchOver) return;
     const player = s.players[seat];
     if (!player) return;
@@ -1317,7 +1286,7 @@ const Engine = {
       actionHistory: s.actionHistory,
       chatMessages: s.chatMessages || [],
       lastActionType: s.lastActionType, lastActionCardUid: s.lastActionCardUid, lastActionId: s.lastActionId,
-      lastReaction: s.lastReaction, celebrationId: s.celebrationId,
+      celebrationId: s.celebrationId,
       matchOver: s.matchOver
     };
   },
@@ -1368,7 +1337,6 @@ let guestReconnectTimer = null;
 let guestRoomCode = '';
 let hostRoomCode = '';
 let seenActionId = 0;
-let seenReactionId = 0;
 let seenCelebrationId = 0;
 let localHandDividers = [];
 let wakeLockSentinel = null;
@@ -1448,18 +1416,6 @@ function launchConfetti() {
     }
   };
   confettiFrame = requestAnimationFrame(draw);
-}
-
-function showReaction(reaction) {
-  if (!reaction || reaction.id <= seenReactionId) return;
-  seenReactionId = reaction.id;
-  const target = document.querySelector(`[data-player-seat="${reaction.seat}"]`);
-  if (!target) return;
-  const bubble = document.createElement('span');
-  bubble.className = 'reaction-bubble';
-  bubble.textContent = `${reaction.name}: ${reaction.text}`;
-  target.appendChild(bubble);
-  setTimeout(() => bubble.remove(), 2300);
 }
 
 async function syncWakeLock(shouldHold) {
@@ -1922,7 +1878,7 @@ function renderView(view) {
       box.appendChild(header);
       const stats = document.createElement('div');
       stats.style.cssText = 'font-size:0.72rem;color:#94a3b8;';
-      stats.textContent = `${p.hasUnlocked ? 'Indicator unlocked' : 'Indicator locked'} • Total: ${p.totalScore}`;
+      stats.textContent = `${p.hasUnlocked ? 'Closed Joker unlocked' : 'Closed Joker locked'} • Total: ${p.totalScore}`;
       box.appendChild(stats);
       if (p.shown && p.shown.length) {
         const mm = document.createElement('div');
@@ -1938,7 +1894,6 @@ function renderView(view) {
       oppBar.appendChild(box);
     });
   }
-  if (view.lastReaction && view.lastReaction.id > seenReactionId) showReaction(view.lastReaction);
   const indSlot = document.getElementById('indicator-slot');
   if (indSlot) {
     if (view.indicator) {
@@ -2584,9 +2539,6 @@ document.getElementById('btn-close-rules').onclick = () => {
 rulesModal.onclick = event => {
   if (event.target === rulesModal) rulesModal.classList.add('hidden');
 };
-document.querySelectorAll('.reaction-button').forEach(button => {
-  button.onclick = () => Engine.sendAction({ type: 'REACTION', reaction: button.dataset.reaction });
-});
 document.getElementById('btn-add-divider').onclick = () => {
   if (Engine.selectedCardIds.size !== 1 || localHandDividers.length >= 3) return;
   const [uid] = Engine.selectedCardIds;

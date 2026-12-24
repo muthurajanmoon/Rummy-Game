@@ -514,9 +514,6 @@
     <span id="turn-timer-badge" class="round-badge turn-timer">Waiting for turn timer...</span>
     <div id="score-pills-container" class="score-pills"></div>
     <div id="reaction-controls" aria-label="Quick reactions">
-      <button class="reaction-button" data-reaction="👏 Nice!">👏 Nice!</button>
-      <button class="reaction-button" data-reaction="😱 Close!">😱 Close!</button>
-      <button class="reaction-button" data-reaction="🔥 Joker!">🔥 Joker!</button>
       <button class="reaction-button" data-reaction="⏳ Hurry up!">⏳ Hurry up!</button>
       <button class="reaction-button" data-reaction="😂">😂</button>
       <button class="reaction-button" data-reaction="🎉">🎉</button>
@@ -1018,7 +1015,7 @@ const Engine = {
   handleAction(seat, action) {
     const s = this.state;
     if (action.type === 'REACTION') {
-      const allowedReactions = ['👏 Nice!', '😱 Close!', '🔥 Joker!', '⏳ Hurry up!', '😂', '🎉'];
+      const allowedReactions = ['⏳ Hurry up!', '😂', '🎉'];
       const player = s.players[seat];
       if (!player || !s.started || s.roundOver || !allowedReactions.includes(action.reaction)) return;
       s.lastReaction = { id: ++s.reactionSequence, seat, name: player.name, text: action.reaction };

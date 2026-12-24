@@ -1247,40 +1247,45 @@ function renderScoreTable(view, headId, bodyId) {
   const tbody = document.getElementById(bodyId);
   if (!thead || !tbody) return;
 
+  const players = [...view.players].sort((a, b) => a.seat - b.seat);
   const headerRow = document.createElement('tr');
-  const playerHeader = document.createElement('th');
-  playerHeader.textContent = 'Player';
-  headerRow.appendChild(playerHeader);
-  view.roundHistory.forEach((round, i) => {
+  const roundHeader = document.createElement('th');
+  roundHeader.textContent = 'Player';
+  headerRow.appendChild(roundHeader);
+  players.forEach(player => {
     const th = document.createElement('th');
-    const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
-    th.textContent = `Round ${i + 1}${multiplier}`;
+    th.textContent = player.name;
     headerRow.appendChild(th);
   });
-  const totalHeader = document.createElement('th');
-  totalHeader.textContent = 'Total';
-  headerRow.appendChild(totalHeader);
   thead.replaceChildren(headerRow);
 
-  tbody.innerHTML = '';
-  [...view.players].sort((a, b) => a.totalScore - b.totalScore).forEach(player => {
+  const rows = view.roundHistory.map((round, index) => {
     const tr = document.createElement('tr');
-    const name = document.createElement('td');
-    name.textContent = player.name;
-    tr.appendChild(name);
-    view.roundHistory.forEach(round => {
+    const label = document.createElement('th');
+    const multiplier = round.some(result => result.mult === 2) ? ' (2x)' : '';
+    label.textContent = `Round ${index + 1}${multiplier}`;
+    tr.appendChild(label);
+    players.forEach(player => {
       const score = round.find(result => result.seat === player.seat);
       const td = document.createElement('td');
       td.textContent = score ? score.finalPts : '—';
       tr.appendChild(td);
     });
-    const total = document.createElement('td');
-    const totalValue = document.createElement('strong');
-    totalValue.textContent = player.totalScore;
-    total.appendChild(totalValue);
-    tr.appendChild(total);
-    tbody.appendChild(tr);
+    return tr;
   });
+  const totalRow = document.createElement('tr');
+  const totalLabel = document.createElement('th');
+  totalLabel.textContent = 'Total';
+  totalRow.appendChild(totalLabel);
+  players.forEach(player => {
+    const td = document.createElement('td');
+    const total = document.createElement('strong');
+    total.textContent = player.totalScore;
+    td.appendChild(total);
+    totalRow.appendChild(td);
+  });
+  rows.push(totalRow);
+  tbody.replaceChildren(...rows);
 }
 
 function updateTurnTimerBadge() {

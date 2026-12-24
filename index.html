@@ -69,10 +69,10 @@
   #opponents-bar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: thin; }
   #table-center { gap: 16px; padding: 8px; }
   #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { width: 58px; height: 80px; }
-  #player-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; gap: 3px; margin-top: 0; }
+  #player-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #83a38c #173b29; gap: 3px; margin-top: 0; }
   #status-bar { flex: 0 0 auto; margin-bottom: 2px; }
   #last-action-bar { flex: 0 0 auto; margin-bottom: 2px !important; }
-  #shown-melds-area { flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-start; max-height: 96px; overflow-x: auto; overflow-y: hidden; margin-bottom: 2px; }
+  #shown-melds-area { flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-start; max-height: 96px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #83a38c #173b29; margin-bottom: 2px; }
   .shown-meld-group { flex: 0 0 auto; }
   #hand-risk-badge { flex: 0 0 auto; margin-bottom: 0; }
   #hand-tools { flex: 0 0 auto; margin: 0; }
@@ -387,6 +387,9 @@
   #game-app:not(.hidden) #hand-container { flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
   #game-app:not(.hidden) #action-controls { flex-wrap: nowrap; }
   #opponents-bar { overflow-y: hidden; }
+  #player-zone::-webkit-scrollbar, #shown-melds-area::-webkit-scrollbar { width: 8px; height: 8px; }
+  #player-zone::-webkit-scrollbar-thumb, #shown-melds-area::-webkit-scrollbar-thumb { background: #83a38c; border-radius: 8px; }
+  #player-zone::-webkit-scrollbar-track, #shown-melds-area::-webkit-scrollbar-track { background: #173b29; }
   #opponents-bar::-webkit-scrollbar, #hand-container::-webkit-scrollbar { display: none; }
   .opp-header { flex-wrap: nowrap; align-items: center; gap: 4px; }
   .opp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -69,8 +69,9 @@
     background: #334155; font-size: 1.15rem; line-height: 1;
   }
   .round-badge { background: #334155; padding: 4px 10px; border-radius: 999px; font-weight: 700; color: var(--gold); }
-  .round-badge.turn-timer { color: #86efac; }
-  .round-badge.turn-timer.urgent { color: #fca5a5; border: 1px solid #ef4444; }
+  .round-badge.turn-timer { color: #e2e8f0; border: 1px solid #64748b; font-size: 0.9rem; }
+  .round-badge.turn-timer.your-turn { color: #052e16; background: #86efac; border-color: #22c55e; }
+  .round-badge.turn-timer.urgent { color: #fff; background: #b91c1c; border-color: #fca5a5; }
   .score-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .score-pill { background: #1e293b; border: 1px solid #334155; padding: 3px 8px; border-radius: 6px; }
   .score-pill.active-turn { border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.4); }
@@ -318,7 +319,7 @@
 <div id="game-app" class="hidden">
   <div id="score-strip">
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
-    <span id="turn-timer-badge" class="round-badge turn-timer">30s turn</span>
+    <span id="turn-timer-badge" class="round-badge turn-timer">Waiting for turn timer...</span>
     <div id="score-pills-container" class="score-pills"></div>
     <div id="reaction-controls" aria-label="Quick reactions">
       <button class="reaction-button" data-reaction="👏 Nice!">👏 Nice!</button>
@@ -1293,12 +1294,17 @@ function updateTurnTimerBadge() {
   if (!badge || !latestView || !latestView.started) return;
   const active = latestView.players[latestView.currentSeat];
   if (latestView.roundOver || !clientTurnDeadline) {
-    badge.textContent = 'Turn complete';
+    badge.textContent = 'Round complete';
     badge.classList.remove('urgent');
+    badge.classList.remove('your-turn');
     return;
   }
   const seconds = Math.max(0, Math.ceil((clientTurnDeadline - Date.now()) / 1000));
-  badge.textContent = `${active && active.seat === latestView.mySeat ? 'Your turn' : active ? active.name : 'Turn'}: ${seconds}s`;
+  const isMyTurn = active && active.seat === latestView.mySeat;
+  badge.textContent = isMyTurn
+    ? `⏱ YOUR TURN — make a move: ${seconds}s`
+    : `⏱ ${active ? active.name : 'Player'}'s turn — ${seconds}s`;
+  badge.classList.toggle('your-turn', Boolean(isMyTurn));
   badge.classList.toggle('urgent', seconds <= 10);
 }
 

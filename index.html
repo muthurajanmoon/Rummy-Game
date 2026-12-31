@@ -692,6 +692,11 @@
   .shown-meld-cards .playing-card.mini { width:27px; height:38px; }
   #hand-risk-badge { font-size:10px; padding:2px 7px; }
 }
+#network-diagnostics { background:#10291d; border:1px solid #567963; border-radius:8px; padding:8px; margin:8px 0; font-size:12px; }
+#network-diagnostics summary { cursor:pointer; }
+#network-diagnostics-log { max-height:120px; overflow:auto; padding-left:23px; margin:7px 0; user-select:text; }
+#network-diagnostics-log li { margin-bottom:3px; overflow-wrap:anywhere; }
+#copy-network-diagnostics { padding:5px 9px; font-size:12px; }
 </style>
 </head>
 <body>
@@ -720,6 +725,7 @@
         <p id="invite-copy-status" style="font-size:0.75rem; color:#94a3b8; margin-top:5px;"></p>
       </div>
       <p id="lobby-connection-status" class="subtitle" role="status" aria-live="polite"></p>
+        <details id="network-diagnostics"><summary>Connection diagnostics</summary><ol id="network-diagnostics-log" aria-live="polite"></ol><button id="copy-network-diagnostics" type="button" class="btn-ghost">Copy diagnostics</button></details>
       <ul id="lobby-player-list" class="lobby-list"></ul>
       <div id="timer-choice-wrap" class="hidden"><label for="timer-choice">Turn timer (host chooses before match)</label><select id="timer-choice"></select><div id="timer-choice-status">30 seconds per turn</div></div>
         <div id="host-controls" class="row-gap hidden">
@@ -2612,6 +2618,9 @@ function allowNetworkMessage(conn, kind) {
 function bindHostPeer(peer) {
   peer.on('open', () => updateConnectionStatus('connected', 'Room online'));
   peer.on('connection', conn => {
+    networkTrace('Host: incoming peer ' + conn.peer);
+    monitorIce(conn, 'Host');
+    conn.on('open', () => networkTrace('Host: data channel opened'));
     conn._authenticatedSeat = null;
     conn._securityRate = { startedAt: Date.now(), count: 0 };
 
@@ -2628,6 +2637,7 @@ function bindHostPeer(peer) {
         }
 
         if (msg.type === 'JOIN_REQUEST') {
+          networkTrace('Host: JOIN_REQUEST received');
           // A connection may authenticate only once. Never identify a player by display name.
           if (conn._authenticatedSeat !== null || !validPlayerName(msg.name)
               || !validReconnectToken(msg.reconnectToken)) {
@@ -2656,6 +2666,7 @@ function bindHostPeer(peer) {
             }
             Engine.recordAction(`${existing.name} reconnected.`);
             Engine.broadcastState();
+            networkTrace('Host: new seat ' + seat + ' confirmed, state sent');
             return;
           }
 
@@ -2807,94 +2818,155 @@ if (savedHostSnapshot) {
   document.getElementById('btn-resume-host').onclick = () => resumeHostedRoom(savedHostSnapshot);
 }
 
-const RUMMY_TURN_SERVERS=[]; // Optional: add your own TURN provider credentials.
-const RUMMY_PEER_OPTIONS={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},...RUMMY_TURN_SERVERS],iceTransportPolicy:'all'},debug:2};
+// Free PeerJS signaling and STUN only. No paid relay is required to deploy.
+const RUMMY_TURN_SERVERS=[];
+const RUMMY_PEER_OPTIONS={config:{iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:'stun:stun1.l.google.com:19302'},
+  ...RUMMY_TURN_SERVERS
+],iceTransportPolicy:'all'},debug:1};
 function makeRummyPeer(id){return id?new Peer(id,RUMMY_PEER_OPTIONS):new Peer(RUMMY_PEER_OPTIONS);}
-function scheduleGuestReconnect(code, generation) {
- if (generation !== guestConnectionGeneration || Engine.isHost) return;
- if (navigator.onLine === false) {
-   updateConnectionStatus('offline', 'Browser is offline — waiting for network');
-   return;
- }
- updateConnectionStatus('reconnecting', 'Connection interrupted — reconnecting…');
- if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
- const delay = Math.min(1500 * (2 ** Math.min(guestReconnectAttempt, 3)), 12000);
- guestReconnectAttempt++;
- guestReconnectTimer = setTimeout(() => startGuestConnection(code, true), delay);
+const networkEvents=[];
+function networkTrace(message){
+  const line=new Date().toLocaleTimeString()+' '+message;
+  networkEvents.push(line); if(networkEvents.length>80)networkEvents.shift();
+  console.info('[Rummy network]',message);
+  const list=document.getElementById('network-diagnostics-log');
+  if(list){const li=document.createElement('li');li.textContent=line;list.appendChild(li);
+    while(list.children.length>40)list.firstChild.remove();list.scrollTop=list.scrollHeight;}
 }
-
-function startGuestConnection(code, isRetry = false) {
- const normalizedCode = String(code || '').trim().toUpperCase();
- if (!/^[A-Z0-9]{4,6}$/.test(normalizedCode)) {
-   document.getElementById('lobby-error').textContent = 'Room codes must be 4–6 letters or numbers.';
-   return;
- }
- guestRoomCode = normalizedCode;
- if (!isRetry) guestReconnectAttempt = 0;
- if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
- const generation = ++guestConnectionGeneration;
- if (Engine.hostConn) Engine.hostConn.close();
- if (Engine.peer && !Engine.isHost) Engine.peer.destroy();
-
- const name = document.getElementById('player-name-input').value.trim() || 'Player';
- let reconnectToken;
- try {
-   reconnectToken = getReconnectToken();
- } catch (error) {
-   document.getElementById('lobby-error').textContent = error.message;
-   updateConnectionStatus('offline', 'Secure reconnect credentials unavailable');
-   return;
- }
- savePreference('name', name);
- savePreference('last-room', normalizedCode);
- Engine.myName = name;
- Engine.isHost = false;
- updateConnectionStatus('reconnecting', isRetry ? 'Reconnecting to room…' : 'Connecting to room…');
- const peer = makeRummyPeer();
- Engine.peer = peer;
- peer.on('open', id => {
-   if (generation !== guestConnectionGeneration) return;
-   Engine.myPeerId = id;
-   const conn = peer.connect('RUMMY7-' + normalizedCode);
-   Engine.hostConn = conn;
-   conn.on('open', () => {
-     if (generation !== guestConnectionGeneration) return;
-     guestReconnectAttempt = 0;
-     updateConnectionStatus('connected', 'Connected to room');
-     document.getElementById('setup-step').classList.add('hidden');
-     document.getElementById('waiting-room').classList.remove('hidden');
-     document.getElementById('guest-wait-msg').classList.remove('hidden');
-     document.getElementById('display-room-code').textContent = normalizedCode;
-     conn.send({ type: 'JOIN_REQUEST', name, avatar: chosenAvatar(), reconnectToken });
-   });
-   conn.on('data', msg => {
-     if (generation !== guestConnectionGeneration) return;
-     if (msg.type === 'STATE_UPDATE') renderView(msg.payload);
-     else if (msg.type === 'JOIN_REJECTED') {
-       ++guestConnectionGeneration;
-       if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
-       if (Engine.hostConn) Engine.hostConn.close();
-       Engine.hostConn = null;
-       if (Engine.peer) Engine.peer.destroy();
-       Engine.peer = null;
-       document.getElementById('lobby-error').textContent = msg.reason;
-       document.getElementById('setup-step').classList.remove('hidden');
-       document.getElementById('waiting-room').classList.add('hidden');
-       updateConnectionStatus('offline', 'Could not join this room');
-     }
-   });
-   conn.on('close', () => {
-     if (generation === guestConnectionGeneration) scheduleGuestReconnect(normalizedCode, generation);
-   });
-   conn.on('error', () => scheduleGuestReconnect(normalizedCode, generation));
- });
- peer.on('error', error => {
-   if (generation !== guestConnectionGeneration) return;
-   document.getElementById('lobby-error').textContent = `Connection issue: ${error.message}`;
-   scheduleGuestReconnect(normalizedCode, generation);
- });
+document.getElementById('copy-network-diagnostics').onclick=async()=>{
+  try { await navigator.clipboard.writeText(networkEvents.join('\n')); }
+  catch(error){networkTrace('Could not copy diagnostics: '+error.message);}
+};
+function monitorIce(conn,label){
+  let attempts=0;
+  const attach=()=>{
+    const pc=conn.peerConnection;
+    if(!pc){if(++attempts<30)setTimeout(attach,200);return;}
+    networkTrace(label+': ICE '+pc.iceConnectionState);
+    pc.addEventListener('iceconnectionstatechange',()=>networkTrace(label+': ICE '+pc.iceConnectionState));
+    pc.addEventListener('connectionstatechange',()=>networkTrace(label+': WebRTC '+pc.connectionState));
+  };
+  attach();
 }
-
+let guestAttemptTimeout=null;
+let guestAttemptActive=false;
+let guestRetryPending=false;
+function clearGuestTimeout(){if(guestAttemptTimeout)clearTimeout(guestAttemptTimeout);guestAttemptTimeout=null;}
+function scheduleGuestReconnect(code,generation,reason='Connection interrupted'){
+  if(generation!==guestConnectionGeneration||Engine.isHost||guestRetryPending)return;
+  guestRetryPending=true;
+  guestAttemptActive=false;
+  clearGuestTimeout();
+  if(guestReconnectTimer)clearTimeout(guestReconnectTimer);
+  const delay=Math.min(1500*2**Math.min(guestReconnectAttempt++,3),12000);
+  networkTrace('Guest: '+reason+'; retry in '+Math.round(delay/1000)+'s');
+  updateConnectionStatus('reconnecting',reason+' — retrying…');
+  if(navigator.onLine===false){
+    updateConnectionStatus('offline','Browser offline — waiting for network');
+    guestRetryPending=false;return;
+  }
+  guestReconnectTimer=setTimeout(()=>{
+    guestReconnectTimer=null;guestRetryPending=false;
+    if(generation===guestConnectionGeneration)startGuestConnection(code,true);
+  },delay);
+}
+function startGuestConnection(code,isRetry=false){
+  const normalizedCode=String(code||'').trim().toUpperCase();
+  const errorLabel=document.getElementById('lobby-error');
+  if(!/^[A-Z0-9]{4,6}$/.test(normalizedCode)){
+    errorLabel.textContent='Room codes must be 4–6 letters or numbers.';return;
+  }
+  if(guestAttemptActive&&!isRetry&&guestRoomCode===normalizedCode){
+    networkTrace('Guest: duplicate join click ignored');return;
+  }
+  let reconnectToken;
+  try{reconnectToken=getReconnectToken();}
+  catch(error){errorLabel.textContent=error.message;return;}
+  if(!isRetry)guestReconnectAttempt=0;
+  if(guestReconnectTimer)clearTimeout(guestReconnectTimer);
+  guestReconnectTimer=null;guestRetryPending=false;
+  clearGuestTimeout();
+  const generation=++guestConnectionGeneration;
+  guestAttemptActive=true;guestRoomCode=normalizedCode;
+  const oldConn=Engine.hostConn,oldPeer=Engine.isHost?null:Engine.peer;
+  Engine.hostConn=null;Engine.peer=null;
+  // Generation has been invalidated before old close/error handlers fire.
+  try{oldConn?.close();}catch(_){}
+  try{if(oldPeer&&!oldPeer.destroyed)oldPeer.destroy();}catch(_){}
+  const name=document.getElementById('player-name-input').value.trim()||'Player';
+  savePreference('name',name);savePreference('last-room',normalizedCode);
+  Engine.myName=name;Engine.isHost=false;
+  errorLabel.textContent='';
+  updateConnectionStatus('reconnecting',isRetry?'Reconnecting to room…':'Connecting to room…');
+  networkTrace('Guest: signaling connection starting');
+  const peer=makeRummyPeer();Engine.peer=peer;
+  let joined=false,connOpened=false;
+  const retry=reason=>{
+    if(generation!==guestConnectionGeneration||guestRetryPending)return;
+    joined=false;
+    scheduleGuestReconnect(normalizedCode,generation,reason);
+  };
+  guestAttemptTimeout=setTimeout(()=>retry(connOpened?
+    'Host did not confirm join within 20 seconds':'WebRTC channel did not open within 20 seconds'),20000);
+  peer.on('open',id=>{
+    if(generation!==guestConnectionGeneration)return;
+    Engine.myPeerId=id;
+    networkTrace('Guest: PeerJS signaling ready');
+    const conn=peer.connect('RUMMY7-'+normalizedCode,{reliable:true});
+    Engine.hostConn=conn;
+    monitorIce(conn,'Guest');
+    conn.on('open',()=>{
+      if(generation!==guestConnectionGeneration)return;
+      connOpened=true;
+      networkTrace('Guest: WebRTC channel open; sending JOIN_REQUEST');
+      updateConnectionStatus('reconnecting','Connected to host — waiting for seat confirmation…');
+      conn.send({type:'JOIN_REQUEST',name,avatar:chosenAvatar(),reconnectToken});
+    });
+    conn.on('data',msg=>{
+      if(generation!==guestConnectionGeneration||!isPlainMessage(msg))return;
+      if(msg.type==='STATE_UPDATE'){
+        if(!msg.payload||!Array.isArray(msg.payload.players)||!Number.isInteger(msg.payload.mySeat))return;
+        if(!joined){
+          joined=true;guestAttemptActive=false;guestReconnectAttempt=0;
+          clearGuestTimeout();errorLabel.textContent='';
+          networkTrace('Guest: seat confirmed by host; STATE_UPDATE received');
+          document.getElementById('setup-step').classList.add('hidden');
+          document.getElementById('waiting-room').classList.remove('hidden');
+          document.getElementById('guest-wait-msg').classList.remove('hidden');
+          document.getElementById('display-room-code').textContent=normalizedCode;
+          updateConnectionStatus('connected','Joined room successfully');
+        }
+        renderView(msg.payload);
+      }else if(msg.type==='JOIN_REJECTED'){
+        networkTrace('Guest: join rejected: '+String(msg.reason||'unknown'));
+        ++guestConnectionGeneration;guestAttemptActive=false;guestRetryPending=false;
+        clearGuestTimeout();if(guestReconnectTimer)clearTimeout(guestReconnectTimer);
+        guestReconnectTimer=null;
+        try{conn.close();peer.destroy();}catch(_){}
+        Engine.hostConn=null;Engine.peer=null;
+        errorLabel.textContent=msg.reason||'Host rejected join request.';
+        document.getElementById('setup-step').classList.remove('hidden');
+        document.getElementById('waiting-room').classList.add('hidden');
+        updateConnectionStatus('offline','Could not join this room');
+      }
+    });
+    conn.on('close',()=>{if(generation===guestConnectionGeneration)retry('Host data channel closed');});
+    conn.on('error',error=>retry('Data channel error: '+(error?.message||'unknown')));
+  });
+  peer.on('error',error=>{
+    if(generation!==guestConnectionGeneration)return;
+    retry(error?.type==='peer-unavailable'?'Host room unavailable (check code and host)':
+      'PeerJS signaling error: '+(error?.type||error?.message||'unknown'));
+  });
+  peer.on('disconnected',()=>{
+    if(generation!==guestConnectionGeneration)return;
+    networkTrace('Guest: signaling disconnected');
+    if(!joined)retry('Signaling disconnected');
+    else if(peer.disconnected&&!peer.destroyed){try{peer.reconnect();}catch(_){}}
+  });
+}
 document.getElementById('btn-join-room').onclick = () => {
  enableTurnAudio();
  startGuestConnection(document.getElementById('room-code-input').value);
@@ -3149,6 +3221,7 @@ document.getElementById('btn-sort-suit').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   syncWakeLock(Boolean(latestView && latestView.started && !latestView.matchOver && document.visibilityState !== 'hidden'));
+  if(document.visibilityState==='visible'&&!Engine.isHost&&guestRoomCode&&!Engine.hostConn?.open&&!guestAttemptActive&&!guestRetryPending)startGuestConnection(guestRoomCode,true);
 });
 </script>
 </body>

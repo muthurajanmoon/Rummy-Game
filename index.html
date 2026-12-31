@@ -640,51 +640,56 @@
   }
 
 
-/* Mobile usability enhancements */
-@media (max-width: 600px) {
-  .overlay { padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); overflow-y: auto; align-items: safe center; }
-  .modal-card { max-width: 100%; padding: 18px 14px; border-radius: 14px; max-height: calc(100dvh - 24px); overflow-y: auto; }
-  .modal-card h1 { font-size: clamp(1.3rem, 6vw, 1.8rem); }
-  .modal-card input { font-size: 16px; min-height: 48px; }
-  .modal-card button { min-height: 44px; }
-  #setup-step .row-gap:has(#room-code-input) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr); }
-  #waiting-room .row-gap { gap: 6px; }
-  #waiting-room .row-gap button { min-width: 0; padding-inline: 6px; }
-  #score-strip { flex: 0 0 auto; max-height: 102px; overflow-y: auto; }
-  #opponents-bar { flex: 0 0 auto; min-height: 48px; }
-  #table-center { flex: 0 0 auto; min-height: 96px; }
-  #player-zone { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-  #hand-container { flex: 1 1 auto; min-height: 78px; max-height: 132px; overflow-x: auto; scroll-snap-type: x proximity; touch-action: pan-x; }
-  #hand-container .playing-card { scroll-snap-align: start; }
-  #action-controls { position: sticky; bottom: 0; z-index: 5; background: rgba(7,35,24,.98); padding: 5px 0 calc(5px + env(safe-area-inset-bottom)); }
-  #action-controls button { min-height: 42px; font-size: clamp(.62rem, 2.5vw, .78rem); }
-  #turn-timer-badge { left: 6px; bottom: calc(60px + env(safe-area-inset-bottom)); pointer-events: none; }
-  #room-chat { right: 6px; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 48vw; }
-  #room-chat:has(#room-chat-panel:not(.hidden)) { max-width: calc(100vw - 12px); width: min(320px, calc(100vw - 12px)); }
-  #room-chat-panel { max-height: 48dvh; overflow-y: auto; }
-  .score-table-wrap { overflow-x: auto; }
+/* Mobile landscape and compact hand/meld presentation */
+.avatar-picker { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin:5px 0 13px; }
+.avatar-choice { width:45px; height:45px; padding:4px; border-radius:50%; background:#345b44; border:2px solid transparent; font-size:25px; }
+.avatar-choice[aria-pressed="true"] { border-color:#f0cd72; background:#52775b; box-shadow:0 0 0 2px #142e21; }
+.avatar-icon { font-size:1.25em; margin-right:5px; vertical-align:middle; }
+#mobile-landscape-tip { display:none; }
+@media (pointer:coarse) and (max-width: 900px) and (orientation: portrait) {
+  #mobile-landscape-tip { display:block; position:fixed; z-index:120; left:10px; right:10px; top:calc(8px + env(safe-area-inset-top)); background:#132d22; color:#fff; border:1px solid #e8c879; border-radius:10px; padding:8px 12px; text-align:center; box-shadow:0 5px 18px #0008; font-size:13px; }
+  #mobile-landscape-tip button { margin-left:8px; padding:6px 9px; background:#27814b; }
 }
-@media (max-width: 380px) {
-  #setup-step .row-gap:has(#room-code-input) { grid-template-columns: 1fr; }
-  #setup-step #room-code-input { margin-bottom: 0; }
-  #action-controls { gap: 3px; }
-  #action-controls button { padding-inline: 2px; }
-}
-@media (max-height: 550px) and (orientation: landscape) {
-  .overlay { align-items: flex-start; }
-  .modal-card { max-height: calc(100dvh - 16px); }
-  #player-zone { overflow-y: auto; }
-  #table-center { min-height: 70px; }
+@media (pointer:coarse) and (orientation: landscape) and (max-height: 650px) {
+  #score-strip { min-height:0; padding:3px 6px; max-height:46px; overflow:hidden; }
+  #score-pills-container { display:none; }
+  #opponents-bar { min-height:0; max-height:42px; padding:2px 6px; }
+  #table-center { min-height:0; padding:2px 6px; gap:16px; }
+  #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { width:42px; height:49px; }
+  .pile-label { font-size:10px; }
+  #player-zone { padding:3px 6px calc(3px + env(safe-area-inset-bottom)); gap:2px; overflow-y:auto; }
+  #status-bar { padding:3px; font-size:11px; }
+  #last-action-bar { display:none; }
+  #shown-melds-area { max-height:62px; min-height:0; gap:3px; overflow-x:auto; }
+  .shown-meld-group { padding:2px 4px; }
+  .shown-meld-title { font-size:9px; margin:0; }
+  .shown-meld-cards { gap:1px; }
+  .shown-meld-cards .playing-card.mini { width:27px; height:37px; padding:1px; }
+  .shown-meld-cards .card-top { font-size:9px; }
+  .shown-meld-cards .card-center { font-size:12px; }
+  #hand-risk-badge { font-size:10px; padding:1px 6px; }
+  #hand-tools { display:none; }
+  #hand-container { flex:1 1 auto; min-height:53px; max-height:83px; padding:3px; gap:0; overflow-x:auto; justify-content:flex-start; }
+  #hand-container .playing-card { flex:0 0 clamp(27px, 5.8vw, 44px); width:clamp(27px, 5.8vw, 44px); height:53px; padding:2px; margin-left:0 !important; }
+  #hand-container .card-top { font-size:10px; }
+  #hand-container .card-center { font-size:15px; }
+  #action-controls { margin:0; gap:4px; }
+  #action-controls button { min-height:31px; padding:3px 4px; font-size:10px; }
+  #room-chat { bottom:calc(40px + env(safe-area-inset-bottom)); }
+  #turn-timer-badge { bottom:calc(40px + env(safe-area-inset-bottom)); }
 }
 </style>
 </head>
 <body>
 
-<div id="lobby-overlay" class="overlay">
+<div id="mobile-landscape-tip">Rotate your phone to landscape to see more cards. <button id="btn-lock-landscape" type="button">Try landscape</button><button id="btn-dismiss-landscape" type="button">×</button></div>
+  <div id="lobby-overlay" class="overlay">
   <div class="modal-card">
     <h1>RUMMY - SEVENS</h1>
     <p class="subtitle">7 Rounds • 3 Decks • Hidden Indicator • Online Multiplayer</p>
     <div id="setup-step">
+      <label for="avatar-picker" style="display:block;text-align:center;margin:7px 0 3px">Choose your avatar</label>
+      <div id="avatar-picker" class="avatar-picker" role="group" aria-label="Choose your avatar"></div>
       <input id="player-name-input" type="text" placeholder="Enter your name" maxlength="16" />
       <div class="row-gap"><button id="btn-create-room" class="btn-green">Create Room (Host)</button></div>
       <div class="row-gap"><button id="btn-resume-host" class="btn-ghost hidden">Resume Hosted Room</button></div>
@@ -836,6 +841,29 @@
 </aside>
 
 <script>
+const AVATARS = ['🐯','🦁','🐼','🦊','🐻','🐨','🐸','🐵','🦄','🐲','🦉','🐺'];
+function safeAvatar(value) { return AVATARS.includes(value) ? value : AVATARS[0]; }
+function chosenAvatar() { return safeAvatar(loadPreference('avatar')); }
+function avatarSpan(avatar) { const el=document.createElement('span'); el.className='avatar-icon'; el.textContent=safeAvatar(avatar); return el; }
+function initializeAvatarPicker() {
+  const picker=document.getElementById('avatar-picker');
+  AVATARS.forEach(avatar => {
+    const btn=document.createElement('button'); btn.type='button'; btn.className='avatar-choice';
+    btn.textContent=avatar; btn.setAttribute('aria-label','Choose '+avatar+' avatar');
+    btn.setAttribute('aria-pressed',String(chosenAvatar()===avatar));
+    btn.addEventListener('click',()=>{savePreference('avatar',avatar); picker.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));});
+    picker.appendChild(btn);
+  });
+}
+initializeAvatarPicker();
+document.getElementById('btn-dismiss-landscape').onclick=()=>document.getElementById('mobile-landscape-tip').remove();
+document.getElementById('btn-lock-landscape').onclick=async()=>{
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    if (screen.orientation?.lock) await screen.orientation.lock('landscape');
+    else alert('Please rotate your phone and enable auto-rotate.');
+  } catch(e) { alert('Automatic rotation is not supported here. Enable auto-rotate and turn your phone sideways.'); }
+};
 const SUITS = ['hearts', 'clubs', 'diamonds', 'spades'];
 const SUIT_SYMBOLS = { hearts: '♥', clubs: '♣', diamonds: '♦', spades: '♠', joker: '★' };
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
@@ -1570,7 +1598,7 @@ const Engine = {
       canClaimReshuffle: this.canClaimReshuffle(targetSeat),
       mySeat: targetSeat, myHand: p ? p.hand : [],
       players: s.players.map(pl => ({
-        seat: pl.seat, name: pl.name, isBot: pl.isBot, connected: pl.connected,
+        seat: pl.seat, name: pl.name, avatar: safeAvatar(pl.avatar), isBot: pl.isBot, connected: pl.connected,
         handCount: pl.hand.length, totalScore: pl.totalScore, hasUnlocked: pl.hasUnlocked,
         firstDrawTaken: pl.firstDrawTaken,
         glow: pl.glow, shown: pl.shown, jokerFlash: pl.seat === targetSeat ? pl.jokerFlash : false
@@ -2104,7 +2132,7 @@ function renderView(view) {
       view.players.forEach(p => {
         const li = document.createElement('li');
         const label = document.createElement('span');
-        label.textContent = `Seat ${p.seat + 1}: ${p.name}${p.isBot ? ' (Bot)' : ''}`;
+        label.textContent = `Seat ${p.seat + 1}: ${safeAvatar(p.avatar)} ${p.name}${p.isBot ? ' (Bot)' : ''}`;
         const status = document.createElement('span');
         status.textContent = p.isBot ? 'Bot' : p.connected ? 'Connected' : 'Disconnected';
         status.setAttribute('aria-label', p.isBot ? 'Automated player' : p.connected ? 'Connected' : 'Disconnected');
@@ -2153,7 +2181,7 @@ function renderView(view) {
       const d = document.createElement('div');
       d.className = 'score-pill' + (p.seat === view.currentSeat ? ' active-turn' : '') + (p.glow ? ' unlocked' : '');
       d.dataset.playerSeat = String(p.seat);
-      d.textContent = `${p.name}: ${p.totalScore} pts ${p.glow ? '✨' : ''}`;
+      d.textContent = `${safeAvatar(p.avatar)} ${p.name}: ${p.totalScore} pts ${p.glow ? '✨' : ''}`;
       pills.appendChild(d);
     });
   }
@@ -2173,7 +2201,7 @@ function renderView(view) {
       header.className = 'opp-header';
       const playerLabel = document.createElement('span');
       playerLabel.className = 'opp-name';
-      playerLabel.textContent = `${p.name}${p.isBot ? ' (Bot)' : ''}`;
+      playerLabel.textContent = `${safeAvatar(p.avatar)} ${p.name}${p.isBot ? ' (Bot)' : ''}`;
       addHostTakeoverButton(header, p, view.mySeat);
       header.prepend(playerLabel);
       const connection = document.createElement('span');
@@ -2558,7 +2586,6 @@ function allowNetworkMessage(conn, kind) {
 function bindHostPeer(peer) {
   peer.on('open', () => updateConnectionStatus('connected', 'Room online'));
   peer.on('connection', conn => {
-      trackConnection(conn, 'Host incoming ' + conn.peer);
     conn._authenticatedSeat = null;
     conn._securityRate = { startedAt: Date.now(), count: 0 };
 
@@ -2575,7 +2602,6 @@ function bindHostPeer(peer) {
         }
 
         if (msg.type === 'JOIN_REQUEST') {
-            networkLog('Host received JOIN_REQUEST');
           // A connection may authenticate only once. Never identify a player by display name.
           if (conn._authenticatedSeat !== null || !validPlayerName(msg.name)
               || !validReconnectToken(msg.reconnectToken)) {
@@ -2594,6 +2620,7 @@ function bindHostPeer(peer) {
             // must not mark the newly reconnected seat as disconnected.
             existing.peerId = conn.peer;
             existing.connected = true;
+              existing.avatar = safeAvatar(msg.avatar);
             conn._authenticatedSeat = existing.seat;
             Engine.connections[conn.peer] = conn;
             if (previousPeerId && previousPeerId !== conn.peer) {
@@ -2621,7 +2648,7 @@ function bindHostPeer(peer) {
           const maxScore = s.players.length ? Math.max(...s.players.map(player => player.totalScore)) : 0;
           const seat = s.players.length;
           s.players.push({
-            seat, peerId: conn.peer, name: msg.name.trim(), reconnectToken: msg.reconnectToken,
+            seat, peerId: conn.peer, name: msg.name.trim(), avatar: safeAvatar(msg.avatar), reconnectToken: msg.reconnectToken,
             isBot: false, connected: true, hand: [], totalScore: maxScore, hasUnlocked: false,
             glow: false, shown: [], jokerFlash: false
           });
@@ -2736,7 +2763,7 @@ document.getElementById('btn-create-room').onclick = () => {
   peer.on('open', id => {
     Engine.myPeerId = id;
     updateConnectionStatus('connected', 'Room online');
-    Engine.state.players.push({ seat: 0, peerId: id, name, isBot: false, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
+    Engine.state.players.push({ seat: 0, peerId: id, name, avatar: chosenAvatar(), isBot: false, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
     document.getElementById('setup-step').classList.add('hidden');
     document.getElementById('waiting-room').classList.remove('hidden');
     document.getElementById('host-controls').classList.remove('hidden');
@@ -2754,24 +2781,14 @@ if (savedHostSnapshot) {
   document.getElementById('btn-resume-host').onclick = () => resumeHostedRoom(savedHostSnapshot);
 }
 
-// Shared ICE servers for laptop and mobile. TURN is optional but requires
-// credentials from a provider; STUN alone cannot relay blocked connections.
 const RUMMY_TURN_SERVERS = [
-  // { urls: 'turn:your-server.example:3478', username: 'username', credential: 'password' }
+  // { urls: 'turn:your-turn-server:3478', username: 'user', credential: 'password' }
 ];
 const RUMMY_PEER_OPTIONS = { config: { iceServers: [
   { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  ...RUMMY_TURN_SERVERS
+  { urls: 'stun:stun1.l.google.com:19302' }, ...RUMMY_TURN_SERVERS
 ], iceTransportPolicy: 'all' }, debug: 2 };
-function makeRummyPeer(id) { return id ? new Peer(id, RUMMY_PEER_OPTIONS) : new Peer(RUMMY_PEER_OPTIONS); }
-function networkLog(message) { console.info('[Rummy network]', message); }
-function trackConnection(conn, label) {
-  networkLog(label + ': connecting');
-  conn.on('open', () => networkLog(label + ': WebRTC channel open'));
-  conn.on('close', () => networkLog(label + ': WebRTC channel closed'));
-  conn.on('error', e => networkLog(label + ': ' + (e?.message || 'connection error')));
-}
+function makeRummyPeer(id) { return id ? new Peer(id,RUMMY_PEER_OPTIONS) : new Peer(RUMMY_PEER_OPTIONS); }
 function scheduleGuestReconnect(code, generation) {
  if (generation !== guestConnectionGeneration || Engine.isHost) return;
  if (navigator.onLine === false) {
@@ -2819,7 +2836,6 @@ function startGuestConnection(code, isRetry = false) {
    Engine.myPeerId = id;
    const conn = peer.connect('RUMMY7-' + normalizedCode);
    Engine.hostConn = conn;
-   trackConnection(conn, 'Guest to ' + normalizedCode);
    conn.on('open', () => {
      if (generation !== guestConnectionGeneration) return;
      guestReconnectAttempt = 0;
@@ -2828,12 +2844,11 @@ function startGuestConnection(code, isRetry = false) {
      document.getElementById('waiting-room').classList.remove('hidden');
      document.getElementById('guest-wait-msg').classList.remove('hidden');
      document.getElementById('display-room-code').textContent = normalizedCode;
-     networkLog('Guest sending JOIN_REQUEST');
-       conn.send({ type: 'JOIN_REQUEST', name, reconnectToken });
+     conn.send({ type: 'JOIN_REQUEST', name, avatar: chosenAvatar(), reconnectToken });
    });
    conn.on('data', msg => {
      if (generation !== guestConnectionGeneration) return;
-     if (msg.type === 'STATE_UPDATE') { networkLog('Guest received STATE_UPDATE'); renderView(msg.payload); }
+     if (msg.type === 'STATE_UPDATE') renderView(msg.payload);
      else if (msg.type === 'JOIN_REJECTED') {
        ++guestConnectionGeneration;
        if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
@@ -2926,7 +2941,7 @@ window.addEventListener('online', () => {
 document.getElementById('btn-add-bot').onclick = () => {
   if (!Engine.isHost || Engine.state.players.length >= 8) return;
   const seat = Engine.state.players.length;
-  Engine.state.players.push({ seat, peerId: null, name: `Bot ${seat + 1}`, isBot: true, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
+  Engine.state.players.push({ seat, peerId: null, name: `Bot ${seat + 1}`, avatar: AVATARS[seat % AVATARS.length], isBot: true, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
   Engine.broadcastState();
 };
 document.getElementById('btn-start-match').onclick = () => {

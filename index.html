@@ -640,56 +640,68 @@
   }
 
 
-/* Mobile landscape and compact hand/meld presentation */
-.avatar-picker { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin:5px 0 13px; }
-.avatar-choice { width:45px; height:45px; padding:4px; border-radius:50%; background:#345b44; border:2px solid transparent; font-size:25px; }
-.avatar-choice[aria-pressed="true"] { border-color:#f0cd72; background:#52775b; box-shadow:0 0 0 2px #142e21; }
-.avatar-icon { font-size:1.25em; margin-right:5px; vertical-align:middle; }
-#mobile-landscape-tip { display:none; }
-@media (pointer:coarse) and (max-width: 900px) and (orientation: portrait) {
-  #mobile-landscape-tip { display:block; position:fixed; z-index:120; left:10px; right:10px; top:calc(8px + env(safe-area-inset-top)); background:#132d22; color:#fff; border:1px solid #e8c879; border-radius:10px; padding:8px 12px; text-align:center; box-shadow:0 5px 18px #0008; font-size:13px; }
-  #mobile-landscape-tip button { margin-left:8px; padding:6px 9px; background:#27814b; }
-}
-@media (pointer:coarse) and (orientation: landscape) and (max-height: 650px) {
-  #score-strip { min-height:0; padding:3px 6px; max-height:46px; overflow:hidden; }
-  #score-pills-container { display:none; }
-  #opponents-bar { min-height:0; max-height:42px; padding:2px 6px; }
-  #table-center { min-height:0; padding:2px 6px; gap:16px; }
-  #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { width:42px; height:49px; }
-  .pile-label { font-size:10px; }
-  #player-zone { padding:3px 6px calc(3px + env(safe-area-inset-bottom)); gap:2px; overflow-y:auto; }
-  #status-bar { padding:3px; font-size:11px; }
-  #last-action-bar { display:none; }
-  #shown-melds-area { max-height:62px; min-height:0; gap:3px; overflow-x:auto; }
-  .shown-meld-group { padding:2px 4px; }
-  .shown-meld-title { font-size:9px; margin:0; }
-  .shown-meld-cards { gap:1px; }
-  .shown-meld-cards .playing-card.mini { width:27px; height:37px; padding:1px; }
-  .shown-meld-cards .card-top { font-size:9px; }
-  .shown-meld-cards .card-center { font-size:12px; }
-  #hand-risk-badge { font-size:10px; padding:1px 6px; }
+/* Rummy Sevens mobile-first controls, adaptive hand and meld presentation */
+#room-chat { display:none !important; }
+#timer-choice-wrap { background:#173b2b; border:1px solid #567963; border-radius:8px; padding:9px; margin:8px 0; }
+#timer-choice-wrap label { display:block; margin-bottom:5px; font-size:13px; font-weight:700; }
+#timer-choice { width:100%; margin:0; min-height:42px; color:white; background:#10291d; font-size:16px; }
+#timer-choice-status { margin-top:5px; color:#d3e2d4; font-size:12px; }
+#selection-feedback { text-align:center; min-height:17px; color:#ffe193; font-size:12px; font-weight:600; }
+#connection-pill { font-size:11px; border-radius:12px; background:#244f36; color:#e7f6e8; padding:3px 7px; white-space:nowrap; }
+#connection-pill.offline { background:#81342d; }
+#hand-container { --hand-card-width:52px; --hand-overlap:0px; --hand-card-height:78px; overflow-x:hidden !important; overflow-y:visible !important; justify-content:flex-start !important; flex-wrap:nowrap !important; padding:9px 5px 12px; min-height:100px; }
+#hand-container .playing-card { flex:0 0 var(--hand-card-width) !important; width:var(--hand-card-width) !important; height:var(--hand-card-height) !important; margin-left:calc(-1 * var(--hand-overlap)) !important; min-width:0; }
+#hand-container .playing-card:first-child { margin-left:0 !important; }
+#hand-container .playing-card.selected { transform:translateY(-9px); border-color:#facc15; z-index:4; box-shadow:0 0 0 2px #facc15,0 6px 12px #0007; }
+#hand-container .playing-card { touch-action:pan-y; }
+#hand-container .card-top { white-space:nowrap; }
+#shown-melds-area { flex:0 0 auto; max-height:none; overflow-x:visible; overflow-y:visible; flex-wrap:wrap !important; justify-content:flex-start !important; gap:4px; }
+.shown-meld-group { padding:3px 5px; border-width:2px; }
+.shown-meld-group[data-meld-type="real"] { border-color:#7ee0a2; }
+.shown-meld-group[data-meld-type="japan"] { border-color:#f0cd72; }
+.shown-meld-group[data-meld-type="duplicate"] { border-color:#69b7ff; }
+.shown-meld-group[data-meld-type="paral"] { border-color:#c4a3ff; }
+.shown-meld-title { font-size:10px; margin-bottom:2px; }
+.shown-meld-cards { gap:2px; }
+.shown-meld-cards .playing-card.mini { width:clamp(24px,3.5vw,39px); height:clamp(34px,5vw,54px); padding:2px; }
+#action-controls button.primary-action { border:2px solid #f0cd72; box-shadow:0 0 0 1px #f0cd7280; }
+#action-controls button:disabled { opacity:.38; }
+@media (pointer:coarse) and (max-width:900px) {
+  #turn-timer-badge { position:static !important; left:auto !important; bottom:auto !important; pointer-events:none; max-width:none; padding:4px 7px; font-size:11px; }
+  #score-strip { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-height:0; padding:4px 6px; }
+  #score-pills-container, #reaction-controls { display:none !important; }
+  #score-strip > button { padding:5px 7px; min-height:30px; }
+  #opponents-bar { min-height:0; max-height:56px; padding:3px 6px; }
+  #table-center { min-height:0; padding:3px 6px; gap:15px; }
+  #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { width:44px; height:58px; }
+  #player-zone { min-height:0; overflow-y:auto; overscroll-behavior:contain; gap:3px; padding:4px 6px calc(5px + env(safe-area-inset-bottom,0px)); }
+  #hand-container { flex:0 0 auto; min-height:76px; max-height:none; }
+  #hand-container .playing-card { --hand-card-height:68px; }
   #hand-tools { display:none; }
-  #hand-container { flex:1 1 auto; min-height:53px; max-height:83px; padding:3px; gap:0; overflow-x:auto; justify-content:flex-start; }
-  #hand-container .playing-card { flex:0 0 clamp(27px, 5.8vw, 44px); width:clamp(27px, 5.8vw, 44px); height:53px; padding:2px; margin-left:0 !important; }
-  #hand-container .card-top { font-size:10px; }
-  #hand-container .card-center { font-size:15px; }
-  #action-controls { margin:0; gap:4px; }
-  #action-controls button { min-height:31px; padding:3px 4px; font-size:10px; }
-  #room-chat { bottom:calc(40px + env(safe-area-inset-bottom)); }
-  #turn-timer-badge { bottom:calc(40px + env(safe-area-inset-bottom)); }
+  #last-action-bar { display:none; }
+  #action-controls { position:sticky; bottom:0; z-index:12; flex:0 0 auto; background:#102b1e; padding:5px 0 calc(5px + env(safe-area-inset-bottom,0px)); gap:3px; }
+  #action-controls button { min-height:40px; padding:4px 3px; }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:650px) {
+  #score-strip { flex-wrap:nowrap; }
+  #opponents-bar { max-height:40px; }
+  #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { height:47px; }
+  #status-bar { padding:3px; font-size:11px; }
+  #hand-container { min-height:66px; padding:7px 4px 9px; }
+  #hand-container .playing-card { --hand-card-height:57px; }
+  .shown-meld-cards .playing-card.mini { width:27px; height:38px; }
+  #hand-risk-badge { font-size:10px; padding:2px 7px; }
 }
 </style>
 </head>
 <body>
 
-<div id="mobile-landscape-tip">Rotate your phone to landscape to see more cards. <button id="btn-lock-landscape" type="button">Try landscape</button><button id="btn-dismiss-landscape" type="button">×</button></div>
-  <div id="lobby-overlay" class="overlay">
+<div id="lobby-overlay" class="overlay">
   <div class="modal-card">
     <h1>RUMMY - SEVENS</h1>
     <p class="subtitle">7 Rounds • 3 Decks • Hidden Indicator • Online Multiplayer</p>
     <div id="setup-step">
-      <label for="avatar-picker" style="display:block;text-align:center;margin:7px 0 3px">Choose your avatar</label>
-      <div id="avatar-picker" class="avatar-picker" role="group" aria-label="Choose your avatar"></div>
+      <div id="avatar-picker" style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:9px" role="group" aria-label="Choose avatar"></div>
       <input id="player-name-input" type="text" placeholder="Enter your name" maxlength="16" />
       <div class="row-gap"><button id="btn-create-room" class="btn-green">Create Room (Host)</button></div>
       <div class="row-gap"><button id="btn-resume-host" class="btn-ghost hidden">Resume Hosted Room</button></div>
@@ -709,8 +721,9 @@
       </div>
       <p id="lobby-connection-status" class="subtitle" role="status" aria-live="polite"></p>
       <ul id="lobby-player-list" class="lobby-list"></ul>
-      <div id="host-controls" class="row-gap hidden">
-        <button id="btn-add-bot" class="btn-ghost">+ Add Bot</button>
+      <div id="timer-choice-wrap" class="hidden"><label for="timer-choice">Turn timer (host chooses before match)</label><select id="timer-choice"></select><div id="timer-choice-status">30 seconds per turn</div></div>
+        <div id="host-controls" class="row-gap hidden">
+        <button id="btn-add-bot" class="btn-ghost">+ Add Bot</button><button id="btn-remove-bot" class="btn-red">Remove Bot</button>
         <button id="btn-start-match" class="btn-green">Start 7-Round Match</button>
       </div>
       <p id="guest-wait-msg" class="subtitle hidden">Waiting for host to start the match...</p>
@@ -785,7 +798,7 @@
 <canvas id="confetti-canvas" class="hidden"></canvas>
 
 <div id="game-app" class="hidden">
-  <div id="score-strip">
+  <div id="score-strip"><span id="connection-pill" role="status" aria-live="polite">Online</span>
     <span id="round-indicator-badge" class="round-badge">Round 1 / 7 (2x Multiplier)</span>
     <span id="turn-timer-badge" class="round-badge turn-timer">Waiting for turn timer...</span>
     <div id="score-pills-container" class="score-pills"></div>
@@ -816,7 +829,7 @@
     <div id="shown-melds-area"></div>
     <div id="hand-risk-badge"></div>
     <div id="hand-tools"><button id="btn-add-divider" class="btn-ghost" disabled>Add divider after selected card</button></div>
-    <div id="hand-container"></div>
+    <div id="selection-feedback" aria-live="polite"></div><div id="hand-container"></div>
     <div id="action-controls">
       <button id="btn-sort-suit" class="btn-ghost">Sort Suit</button>
       <button id="btn-form-set" class="btn-blue" disabled>Form Set</button>
@@ -841,34 +854,16 @@
 </aside>
 
 <script>
-const AVATARS = ['🐯','🦁','🐼','🦊','🐻','🐨','🐸','🐵','🦄','🐲','🦉','🐺'];
-function safeAvatar(value) { return AVATARS.includes(value) ? value : AVATARS[0]; }
-function chosenAvatar() { return safeAvatar(loadPreference('avatar')); }
-function avatarSpan(avatar) { const el=document.createElement('span'); el.className='avatar-icon'; el.textContent=safeAvatar(avatar); return el; }
-function initializeAvatarPicker() {
-  const picker=document.getElementById('avatar-picker');
-  AVATARS.forEach(avatar => {
-    const btn=document.createElement('button'); btn.type='button'; btn.className='avatar-choice';
-    btn.textContent=avatar; btn.setAttribute('aria-label','Choose '+avatar+' avatar');
-    btn.setAttribute('aria-pressed',String(chosenAvatar()===avatar));
-    btn.addEventListener('click',()=>{savePreference('avatar',avatar); picker.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));});
-    picker.appendChild(btn);
-  });
-}
-initializeAvatarPicker();
-document.getElementById('btn-dismiss-landscape').onclick=()=>document.getElementById('mobile-landscape-tip').remove();
-document.getElementById('btn-lock-landscape').onclick=async()=>{
-  try {
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-    if (screen.orientation?.lock) await screen.orientation.lock('landscape');
-    else alert('Please rotate your phone and enable auto-rotate.');
-  } catch(e) { alert('Automatic rotation is not supported here. Enable auto-rotate and turn your phone sideways.'); }
-};
+const AVATARS=['🐯','🦁','🐼','🦊','🐻','🐨','🐸','🐵','🦄','🐲','🦉','🐺'];
+function safeAvatar(a){return AVATARS.includes(a)?a:AVATARS[0];}
+function chosenAvatar(){return safeAvatar(loadPreference('avatar'));}
+function initAvatars(){const root=document.getElementById('avatar-picker');for(const a of AVATARS){const b=document.createElement('button');b.type='button';b.textContent=a;b.style.cssText='font-size:22px;min-width:39px;min-height:39px;background:#365b43;border:2px solid transparent;border-radius:50%';b.setAttribute('aria-label','Choose avatar '+a);b.setAttribute('aria-pressed',String(chosenAvatar()===a));b.onclick=()=>{savePreference('avatar',a);for(const x of root.children){x.setAttribute('aria-pressed',String(x===b));x.style.borderColor=x===b?'#f0cd72':'transparent';}};if(chosenAvatar()===a)b.style.borderColor='#f0cd72';root.appendChild(b);}}
+initAvatars();
 const SUITS = ['hearts', 'clubs', 'diamonds', 'spades'];
 const SUIT_SYMBOLS = { hearts: '♥', clubs: '♣', diamonds: '♦', spades: '♠', joker: '★' };
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 const RANK_LABELS = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
-const TURN_DURATION_MS = 30000;
+const DEFAULT_TURN_DURATION_MS = 30000;
 const VALID_PATTERNS = [
   [3,3,3,4], [3,3,4,3], [3,4,3,3], [4,3,3,3],
   [5,5,3], [5,3,5], [3,5,5],
@@ -1154,7 +1149,7 @@ const Engine = {
   turnTimerHandle: null,
   revealTimerHandle: null,
   state: {
-    started: false, roundIndex: 1, roundsTotal: 7, currentSeat: 0, phase: 'draw',
+    started: false, roundIndex: 1, roundsTotal: 7, turnDurationMs: DEFAULT_TURN_DURATION_MS, currentSeat: 0, phase: 'draw',
     indicator: null, additionalRank: null, deck: [], discard: [], players: [],
     roundOver: false, dealId: 0, turnId: 0, turnDeadline: null,
     revealDeadline: null,
@@ -1222,7 +1217,8 @@ const Engine = {
   startTurnTimer() {
     const s = this.state;
     s.turnId++;
-    s.turnDeadline = Date.now() + TURN_DURATION_MS;
+    const duration = Number.isInteger(s.turnDurationMs) && s.turnDurationMs >= 30000 && s.turnDurationMs <= 60000 && s.turnDurationMs % 5000 === 0 ? s.turnDurationMs : DEFAULT_TURN_DURATION_MS;
+    s.turnDeadline = Date.now() + duration;
     if (this.turnTimerHandle) clearTimeout(this.turnTimerHandle);
     if (!this.isHost) return;
     const turnId = s.turnId;
@@ -1230,7 +1226,7 @@ const Engine = {
       if (s.turnId !== turnId || s.roundOver || s.matchOver) return;
       this.turnTimerHandle = null;
       this.playBestTurn(s.currentSeat);
-    }, TURN_DURATION_MS);
+    }, duration);
   },
   resumeTimers() {
     const s = this.state;
@@ -1589,7 +1585,7 @@ const Engine = {
       started: s.started, roundIndex: s.roundIndex, dealId: s.dealId, turnId: s.turnId,
       turnDeadline: s.turnDeadline,
       turnRemainingMs: s.turnDeadline ? Math.max(0, s.turnDeadline - Date.now()) : 0,
-      roundsTotal: s.roundsTotal,
+      roundsTotal: s.roundsTotal, turnDurationMs: s.turnDurationMs || DEFAULT_TURN_DURATION_MS,
       currentSeat: s.currentSeat, phase: s.phase,
       indicator: canKnow ? s.indicator : null,
       additionalRank: canKnow ? s.additionalRank : null,
@@ -2094,6 +2090,19 @@ function createCardElement(card, opts = {}) {
   return div;
 }
 
+function fitHandToScreen() {
+  const hand = document.getElementById('hand-container');
+  if (!hand || hand.closest('.hidden')) return;
+  const cards = [...hand.querySelectorAll('.playing-card')];
+  if (!cards.length) return;
+  const width = Math.max(180, hand.clientWidth - 14);
+  const ideal = Math.min(64, Math.max(38, width / cards.length));
+  const overlap = Math.max(0, (cards.length * ideal - width) / Math.max(1, cards.length - 1));
+  hand.style.setProperty('--hand-card-width', ideal + 'px');
+  hand.style.setProperty('--hand-overlap', overlap + 'px');
+}
+window.addEventListener('resize', () => requestAnimationFrame(fitHandToScreen));
+window.addEventListener('orientationchange', () => setTimeout(fitHandToScreen, 200));
 function renderView(view) {
   latestView = view;
   document.body.classList.toggle('game-active', Boolean(view.started));
@@ -2120,6 +2129,12 @@ function renderView(view) {
   updateTurnTimerBadge();
   if (!actionLogModal.classList.contains('hidden')) renderActionHistory(view);
   renderRoomChat(view);
+  const timerWrap = document.getElementById('timer-choice-wrap');
+  timerWrap.classList.toggle('hidden', Boolean(view.started));
+  const timerSelect = document.getElementById('timer-choice');
+  timerSelect.disabled = !Engine.isHost || Boolean(view.started);
+  timerSelect.value = String(view.turnDurationMs || DEFAULT_TURN_DURATION_MS);
+  document.getElementById('timer-choice-status').textContent = `${(view.turnDurationMs || DEFAULT_TURN_DURATION_MS)/1000} seconds per turn${Engine.isHost ? '' : ' (set by host)'}`;
   const lobbyEl = document.getElementById('lobby-overlay');
   const appEl = document.getElementById('game-app');
 
@@ -2164,7 +2179,9 @@ function renderView(view) {
     deckSlot?.classList.toggle('draw-target', Boolean(isMyTurn && view.phase === 'draw'));
     discardSlot?.classList.toggle('draw-target', Boolean(isMyTurn && view.phase === 'draw' && view.canPickupDiscard));
   }
-  const roomConnected = Engine.isHost ? !Engine.peer?.disconnected : Boolean(Engine.hostConn?.open);
+  const roomConnected = Engine.isHost ? Boolean(Engine.peer && !Engine.peer.disconnected && !Engine.peer.destroyed) : Boolean(Engine.hostConn?.open);
+  const connPill = document.getElementById('connection-pill');
+  if (connPill) { connPill.textContent = roomConnected ? '● Connected' : '● Reconnecting'; connPill.classList.toggle('offline', !roomConnected); }
   updateConnectionStatus(roomConnected ? 'connected' : 'reconnecting',
     Engine.isHost ? roomConnected ? 'Room online' : 'Room signaling reconnecting…'
       : roomConnected ? 'Connected to room' : 'Reconnecting to room…');
@@ -2452,7 +2469,14 @@ function renderView(view) {
     }
   }
 
+  fitHandToScreen();
   const selCount = Engine.selectedCardIds.size;
+  const feedback = document.getElementById('selection-feedback');
+  if (feedback) {
+    const selected = view.myHand.filter(c => Engine.selectedCardIds.has(c.uid));
+    const result = selected.length >= 3 && selected.length <= 5 ? validateMeld(selected, me, view.additionalRank) : null;
+    feedback.textContent = selected.length ? `${selected.length} selected${result ? (result.valid ? ' • ' + result.type.toUpperCase() + ' meld' : ' • not a valid meld') : ''}` : '';
+  }
   const dividerBtn = document.getElementById('btn-add-divider');
   if (dividerBtn) {
     dividerBtn.disabled = selCount !== 1 || localHandDividers.length >= 3;
@@ -2463,6 +2487,8 @@ function renderView(view) {
   const discBtn = document.getElementById('btn-discard');
   const declBtn = document.getElementById('btn-declare');
   if (formBtn) formBtn.disabled = !(selCount >= 3 && selCount <= 5 && !view.roundOver);
+  document.querySelectorAll('#action-controls button').forEach(b => b.classList.remove('primary-action'));
+  if (view.phase === 'discard' && isMyTurn) (selCount === 1 ? discBtn : formBtn)?.classList.add('primary-action');
   if (discBtn) discBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
   if (declBtn) declBtn.disabled = !(isMyTurn && view.phase === 'discard' && selCount === 1);
   const reshuffleBtn = document.getElementById('btn-claim-reshuffle');
@@ -2781,14 +2807,9 @@ if (savedHostSnapshot) {
   document.getElementById('btn-resume-host').onclick = () => resumeHostedRoom(savedHostSnapshot);
 }
 
-const RUMMY_TURN_SERVERS = [
-  // { urls: 'turn:your-turn-server:3478', username: 'user', credential: 'password' }
-];
-const RUMMY_PEER_OPTIONS = { config: { iceServers: [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' }, ...RUMMY_TURN_SERVERS
-], iceTransportPolicy: 'all' }, debug: 2 };
-function makeRummyPeer(id) { return id ? new Peer(id,RUMMY_PEER_OPTIONS) : new Peer(RUMMY_PEER_OPTIONS); }
+const RUMMY_TURN_SERVERS=[]; // Optional: add your own TURN provider credentials.
+const RUMMY_PEER_OPTIONS={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},...RUMMY_TURN_SERVERS],iceTransportPolicy:'all'},debug:2};
+function makeRummyPeer(id){return id?new Peer(id,RUMMY_PEER_OPTIONS):new Peer(RUMMY_PEER_OPTIONS);}
 function scheduleGuestReconnect(code, generation) {
  if (generation !== guestConnectionGeneration || Engine.isHost) return;
  if (navigator.onLine === false) {
@@ -2938,10 +2959,32 @@ window.addEventListener('online', () => {
   } else updateConnectionStatus('connected', Engine.isHost ? 'Room online' : 'Connected to room');
 });
 
+const timerChoice = document.getElementById('timer-choice');
+for (let seconds=30; seconds<=60; seconds+=5) {
+  const option=document.createElement('option'); option.value=String(seconds*1000); option.textContent=`${seconds} seconds`;
+  timerChoice.appendChild(option);
+}
+timerChoice.value=String(DEFAULT_TURN_DURATION_MS);
+timerChoice.addEventListener('change', () => {
+  if (!Engine.isHost || Engine.state.started) return;
+  const duration=Number(timerChoice.value);
+  if (!Number.isInteger(duration) || duration<30000 || duration>60000 || duration%5000) return;
+  Engine.state.turnDurationMs=duration;
+  Engine.broadcastState();
+});
+document.getElementById('btn-remove-bot').onclick=()=>{
+  if (!Engine.isHost || Engine.state.started) return;
+  const players=Engine.state.players;
+  const index=players.findLastIndex(p=>p.isBot);
+  if (index<0) { document.getElementById('lobby-error').textContent='No bot to remove.'; return; }
+  players.splice(index,1);
+  players.forEach((p,i)=>{p.seat=i;});
+  Engine.broadcastState();
+};
 document.getElementById('btn-add-bot').onclick = () => {
   if (!Engine.isHost || Engine.state.players.length >= 8) return;
   const seat = Engine.state.players.length;
-  Engine.state.players.push({ seat, peerId: null, name: `Bot ${seat + 1}`, avatar: AVATARS[seat % AVATARS.length], isBot: true, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
+  Engine.state.players.push({ seat, peerId: null, name: `Bot ${seat + 1}`, avatar: AVATARS[seat%AVATARS.length], isBot: true, connected: true, hand: [], totalScore: 0, hasUnlocked: false, glow: false, shown: [], jokerFlash: false });
   Engine.broadcastState();
 };
 document.getElementById('btn-start-match').onclick = () => {

@@ -2844,12 +2844,50 @@ function monitorIce(conn,label){
   const attach=()=>{
     const pc=conn.peerConnection;
     if(!pc){if(++attempts<30)setTimeout(attach,200);return;}
-    networkTrace(label+': ICE '+pc.iceConnectionState);
-    pc.addEventListener('iceconnectionstatechange',()=>networkTrace(label+': ICE '+pc.iceConnectionState));
+    const counts={local:{host:0,srflx:0,relay:0,prflx:0,other:0},remote:{host:0,srflx:0,relay:0,prflx:0,other:0}};
+    const seen=new Set();
+    const record=(side,candidate)=>{
+      if(!candidate)return;
+      const text=typeof candidate==='string'?candidate:candidate.candidate;
+      if(!text||seen.has(side+text))return;
+      seen.add(side+text);
+      const type=(text.match(/(?:^|\s)typ\s+(host|srflx|relay|prflx)(?:\s|$)/)||[])[1]||'other';
+      counts[side][type]++;
+      networkTrace(label+': '+side+' ICE candidate '+type+' (total '+Object.values(counts[side]).reduce((x,y)=>x+y,0)+')');
+    };
+    const report=()=>{
+      networkTrace(label+': ICE summary local='+JSON.stringify(counts.local)+' remote='+JSON.stringify(counts.remote));
+      if(pc.getStats)pc.getStats().then(stats=>{
+        let selected=null;
+        stats.forEach(stat=>{if(stat.type==='candidate-pair'&&stat.state==='succeeded'&&(stat.selected||stat.nominated))selected=stat;});
+        if(selected){const local=stats.get(selected.localCandidateId),remote=stats.get(selected.remoteCandidateId);
+          networkTrace(label+': selected path '+(local?.candidateType||'?')+' -> '+(remote?.candidateType||'?'));
+        }else networkTrace(label+': no successful nominated ICE candidate pair');
+      }).catch(e=>networkTrace(label+': ICE stats unavailable '+e.message));
+    };
+    networkTrace(label+': ICE '+pc.iceConnectionState+', gathering '+pc.iceGatheringState);
+    pc.addEventListener('icecandidate',event=>{if(event.candidate)record('local',event.candidate);else networkTrace(label+': local ICE candidate gathering finished');});
+    pc.addEventListener('icegatheringstatechange',()=>networkTrace(label+': ICE gathering '+pc.iceGatheringState));
+    pc.addEventListener('iceconnectionstatechange',()=>{
+      networkTrace(label+': ICE '+pc.iceConnectionState);
+      if(['failed','connected','completed'].includes(pc.iceConnectionState))report();
+    });
     pc.addEventListener('connectionstatechange',()=>networkTrace(label+': WebRTC '+pc.connectionState));
+    // Observe remote candidates without altering PeerJS signaling behavior.
+    if(typeof pc.addIceCandidate==='function'){
+      const originalAdd=pc.addIceCandidate.bind(pc);
+      pc.addIceCandidate=function(candidate,...rest){record('remote',candidate);return originalAdd(candidate,...rest);};
+    }
+    // PeerJS may add candidates before monitoring attaches: collect existing SDP candidates.
+    const collectSdp=(side,desc)=>{if(desc?.sdp)for(const line of desc.sdp.split(/\r?\n/))if(line.startsWith('a=candidate:'))record(side,line.slice(2));};
+    collectSdp('local',pc.localDescription);collectSdp('remote',pc.remoteDescription);
+    pc.addEventListener('signalingstatechange',()=>{
+      collectSdp('local',pc.localDescription);collectSdp('remote',pc.remoteDescription);
+    });
   };
   attach();
 }
+
 let guestAttemptTimeout=null;
 let guestAttemptActive=false;
 let guestRetryPending=false;

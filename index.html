@@ -69,10 +69,10 @@
   #opponents-bar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: thin; }
   #table-center { gap: 16px; padding: 8px; }
   #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { width: 58px; height: 80px; }
-  #player-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #83a38c #173b29; gap: 3px; margin-top: 0; }
+  #player-zone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; gap: 3px; margin-top: 0; }
   #status-bar { flex: 0 0 auto; margin-bottom: 2px; }
   #last-action-bar { flex: 0 0 auto; margin-bottom: 2px !important; }
-  #shown-melds-area { flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-start; max-height: 96px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #83a38c #173b29; margin-bottom: 2px; }
+  #shown-melds-area { flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-start; max-height: 96px; overflow-x: auto; overflow-y: hidden; margin-bottom: 2px; }
   .shown-meld-group { flex: 0 0 auto; }
   #hand-risk-badge { flex: 0 0 auto; margin-bottom: 0; }
   #hand-tools { flex: 0 0 auto; margin: 0; }
@@ -95,6 +95,21 @@
   .score-pill.active-turn { border-color: #a3d8ad; background: #315d3e; }
   .score-pill.unlocked { border-color: var(--gold); box-shadow: 0 0 8px var(--gold-glow); }
   .score-pill, .opponent-box { position: relative; }
+  #reaction-controls { display: flex; flex-wrap: wrap; gap: 4px; }
+  .reaction-button { padding: 5px 8px; background: #45684f; font-size: 0.74rem; }
+  .reaction-bubble {
+    position: absolute; z-index: 20; left: 50%; top: -34px; transform: translateX(-50%);
+    padding: 5px 9px; border-radius: 999px; background: #f8fafc; color: #0f172a;
+    font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    pointer-events: none; animation: reaction-pop 2.2s ease-out forwards;
+  }
+  @keyframes reaction-pop {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+    12% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -24px) scale(0.95); }
+  }
+
   #opponents-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px; }
   .opponent-box {
     background: var(--panel-bg); border: 2px solid #57765d; border-radius: 8px;
@@ -263,9 +278,11 @@
       align-items: center; justify-content: stretch; gap: 4px; padding: 5px;
     }
     #round-indicator-badge { grid-column: 1 / 3; }
-    #score-pills-container { grid-column: 1 / -1; }
+    #score-pills-container, #reaction-controls { grid-column: 1 / -1; }
     #score-pills-container { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
     #score-pills-container .score-pill { flex: 0 0 auto; }
+    #reaction-controls { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+    #reaction-controls .reaction-button { flex: 0 0 auto; }
     #score-strip > button { min-width: 0; padding: 7px 3px; font-size: 0.7rem; white-space: nowrap; }
     #opponents-bar { max-height: 78px; padding: 4px; gap: 5px; }
     .opponent-box { min-width: 145px; padding: 5px 7px; }
@@ -302,6 +319,7 @@
   }
   @media (max-width: 600px) and (orientation: landscape) {
     #score-strip { gap: 2px; padding: 3px 5px; }
+    #reaction-controls { display: none; }
     #opponents-bar { max-height: 50px; padding: 2px 4px; gap: 4px; }
     .opponent-box { padding: 3px 6px; min-width: 128px; }
     #table-center { padding: 2px; gap: 10px; }
@@ -325,7 +343,7 @@
     #score-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px 4px; }
     #round-indicator-badge { grid-column: 1 / 2; font-size: 0.68rem; padding: 3px; white-space: nowrap; }
     #turn-timer-badge { font-size: 0.66rem; padding: 3px; }
-    #score-pills-container { display: none; }
+    #score-pills-container, #reaction-controls { display: none; }
     #score-strip > button { padding: 5px 2px; font-size: 0.62rem; }
     #opponents-bar { max-height: 42px; padding-block: 2px; }
     .opponent-box { min-width: 130px; padding: 3px 5px; font-size: 0.68rem; }
@@ -344,7 +362,7 @@
     #action-controls button { min-height: 30px; padding: 4px 1px; font-size: 0.58rem; }
   }
   @media (max-height: 500px) and (min-width: 601px) {
-    #score-pills-container { display: none; }
+    #score-pills-container, #reaction-controls { display: none; }
     #score-strip { padding-block: 3px; gap: 3px; }
     #opponents-bar { max-height: 42px; padding-block: 2px; }
     .opponent-box { min-width: 130px; padding: 3px 5px; font-size: 0.68rem; }
@@ -369,9 +387,6 @@
   #game-app:not(.hidden) #hand-container { flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
   #game-app:not(.hidden) #action-controls { flex-wrap: nowrap; }
   #opponents-bar { overflow-y: hidden; }
-  #player-zone::-webkit-scrollbar, #shown-melds-area::-webkit-scrollbar { width: 8px; height: 8px; }
-  #player-zone::-webkit-scrollbar-thumb, #shown-melds-area::-webkit-scrollbar-thumb { background: #83a38c; border-radius: 8px; }
-  #player-zone::-webkit-scrollbar-track, #shown-melds-area::-webkit-scrollbar-track { background: #173b29; }
   #opponents-bar::-webkit-scrollbar, #hand-container::-webkit-scrollbar { display: none; }
   .opp-header { flex-wrap: nowrap; align-items: center; gap: 4px; }
   .opp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -390,6 +405,240 @@
   @media (max-width: 360px) {
     #hand-container .playing-card:not(:first-child) { margin-left: -23px; }
   }
+
+
+  /* Rummy Sevens visual refresh: layout-only overrides */
+  :root {
+    --bg-felt: #174d36;
+    --bg-felt-dark: #0b2b20;
+    --gold: #e8c879;
+    --panel-bg: rgba(10, 34, 25, .94);
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 50% 38%, rgba(58,130,87,.36), transparent 58%),
+      linear-gradient(145deg, #1d6444 0%, #12452f 55%, #09291e 100%);
+  }
+  body.game-active { min-width: 320px; }
+  #game-app:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    gap: 0;
+  }
+  #score-strip {
+    min-height: 58px;
+    padding: 9px clamp(10px, 2vw, 26px);
+    gap: 10px 14px;
+    background: rgba(7, 31, 22, .97);
+    border-bottom: 1px solid rgba(232,200,121,.42);
+    box-shadow: 0 5px 18px rgba(0,0,0,.18);
+  }
+  #score-strip > button {
+    border-radius: 9px;
+    padding: 9px 15px;
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  #score-pills-container { gap: 7px; }
+  .score-pill {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(38,78,54,.92);
+    border-color: rgba(191,220,192,.25);
+    white-space: nowrap;
+  }
+  #opponents-bar {
+    min-height: 58px;
+    max-height: 104px;
+    padding: 8px clamp(10px, 2vw, 24px);
+    gap: 9px;
+    background: rgba(8,39,27,.3);
+    scrollbar-width: thin;
+  }
+  .opponent-box {
+    min-width: 165px;
+    padding: 8px 12px;
+    border: 1px solid rgba(196,222,196,.3);
+    border-radius: 11px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+  }
+  .opponent-box.turn { box-shadow: 0 0 0 1px rgba(163,216,173,.28), 0 5px 16px rgba(0,0,0,.18); }
+  #table-center {
+    flex: 0 0 auto;
+    min-height: 145px;
+    padding: 13px 12px 16px;
+    gap: clamp(24px, 5vw, 70px);
+    background: linear-gradient(180deg, rgba(7,35,24,.12), rgba(5,29,20,.28));
+    border-top: 1px solid rgba(255,255,255,.05);
+    border-bottom: 1px solid rgba(220,240,220,.18);
+  }
+  .pile-slot { gap: 8px; }
+  .pile-label { color: #d4e5d6; font-size: .72rem; letter-spacing: .12em; font-weight: 700; }
+  #table-center .card-back, #table-center .empty-pile, #table-center .playing-card {
+    width: 66px;
+    height: 92px;
+    border-radius: 10px;
+  }
+  #table-center .card-back, #table-center .empty-pile {
+    box-shadow: 0 8px 18px rgba(0,0,0,.28);
+  }
+  #player-zone {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    padding: 12px clamp(10px, 2vw, 24px) calc(12px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, rgba(7,35,24,.92), rgba(5,27,20,.98));
+    border-top: 1px solid rgba(232,200,121,.25);
+    overflow: hidden;
+  }
+  #status-bar {
+    margin: 0;
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: rgba(255,255,255,.055);
+    color: #f1f6ef;
+    font-size: .92rem;
+  }
+  #last-action-bar { margin: 0 !important; min-height: 1.15em; }
+  #shown-melds-area {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 126px;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 4px 5px;
+    margin: 0;
+    scrollbar-width: thin;
+  }
+  .shown-meld-group {
+    border-radius: 10px;
+    background: rgba(38,77,51,.88);
+    box-shadow: 0 4px 10px rgba(0,0,0,.12);
+  }
+  #hand-risk-badge {
+    margin: 0 auto;
+    padding: 5px 13px;
+    font-size: .78rem;
+    background: rgba(23,91,48,.72);
+  }
+  #hand-tools { display: flex; justify-content: center; margin: 0; }
+  #hand-tools button { border-radius: 8px; }
+  #hand-container {
+    flex: 1 1 118px;
+    min-height: 104px;
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(4px, .65vw, 10px);
+    padding: 9px 12px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(232,200,121,.55) transparent;
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(0,0,0,.11));
+    border: 1px solid rgba(205,230,205,.12);
+  }
+  #hand-container .playing-card {
+    flex: 0 0 62px;
+    width: 62px;
+    height: 88px;
+    margin-left: 0 !important;
+    border-radius: 9px;
+    box-shadow: 0 5px 12px rgba(0,0,0,.28);
+  }
+  #hand-container .playing-card:hover { transform: translateY(-5px); }
+  #hand-container .playing-card.selected { transform: translateY(-9px); }
+  #action-controls {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 3px 0 0;
+  }
+  #action-controls button {
+    min-height: 39px;
+    padding: 9px 16px;
+    border-radius: 9px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.14);
+  }
+  #room-chat {
+    right: 18px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    width: min(310px, calc(100vw - 28px));
+  }
+  #room-chat-toggle {
+    width: auto;
+    min-width: 132px;
+    max-width: 170px;
+    margin-left: auto;
+    display: block;
+    padding: 10px 15px;
+    border-radius: 10px;
+    background: rgba(29,91,57,.97);
+    box-shadow: 0 5px 18px rgba(0,0,0,.25);
+  }
+  #room-chat-panel { border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.38); }
+  #reaction-controls { display: none !important; }
+  @media (max-width: 900px) {
+    #score-strip { gap: 6px; padding: 7px 8px; }
+    #score-strip > button { padding: 7px 9px; font-size: .75rem; }
+    #score-pills-container { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+    #opponents-bar { max-height: 86px; padding: 6px 8px; }
+    #table-center { min-height: 120px; padding: 8px; gap: 26px; }
+    #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { width: 54px; height: 76px; }
+    #player-zone { padding: 7px 8px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+    #shown-melds-area { max-height: 82px; justify-content: flex-start; }
+    #hand-container { justify-content: flex-start; min-height: 86px; flex-basis: 92px; gap: 0; }
+    #hand-container .playing-card { flex-basis: 52px; width: 52px; height: 76px; margin-left: -9px !important; }
+    #hand-container .playing-card:first-child { margin-left: 0 !important; }
+    #action-controls { flex-wrap: nowrap; gap: 4px; }
+    #action-controls button { flex: 1 1 0; min-width: 0; padding: 7px 4px; font-size: .7rem; }
+    #room-chat { right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-width: 600px) {
+    #score-strip { display: flex; flex-wrap: wrap; justify-content: space-between; }
+    #round-indicator-badge { font-size: .68rem; }
+    #score-pills-container { order: 5; width: 100%; }
+    #opponents-bar { min-height: 45px; max-height: 66px; }
+    .opponent-box { min-width: 138px; padding: 5px 7px; font-size: .7rem; }
+    #table-center { min-height: 102px; gap: 20px; }
+    #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { width: 46px; height: 64px; }
+    .pile-label { font-size: .6rem; }
+    #status-bar { font-size: .72rem; padding: 5px 7px; }
+    #last-action-bar { font-size: .68rem !important; }
+    #shown-melds-area { max-height: 65px; }
+    #hand-risk-badge { font-size: .65rem; }
+    #hand-tools button { font-size: .65rem; }
+    #hand-container { min-height: 72px; flex-basis: 78px; padding: 5px 9px; }
+    #hand-container .playing-card { flex-basis: 43px; width: 43px; height: 64px; margin-left: -13px !important; padding: 3px; }
+    #hand-container .playing-card:first-child { margin-left: 0 !important; }
+    #action-controls button { min-height: 34px; font-size: .62rem; padding: 5px 2px; }
+    #room-chat-toggle { min-width: 112px; padding: 8px 11px; font-size: .72rem; }
+  }
+  @media (max-height: 700px) and (min-width: 601px) {
+    #opponents-bar { max-height: 68px; padding-block: 4px; }
+    .opponent-box { padding: 5px 9px; }
+    #table-center { min-height: 108px; padding-block: 6px; }
+    #table-center .card-back, #table-center .empty-pile, #table-center .playing-card { height: 68px; }
+    #player-zone { padding-block: 6px; gap: 3px; }
+    #shown-melds-area { max-height: 76px; }
+    #hand-container { min-height: 82px; flex-basis: 88px; }
+    #hand-container .playing-card { height: 72px; }
+    #action-controls button { min-height: 34px; padding-block: 6px; }
+  }
+
 </style>
 </head>
 <body>
@@ -397,7 +646,7 @@
 <div id="lobby-overlay" class="overlay">
   <div class="modal-card">
     <h1>RUMMY - SEVENS</h1>
-    <p class="subtitle">7 Rounds • 3 Decks • Closed Joker • Online Multiplayer</p>
+    <p class="subtitle">7 Rounds • 3 Decks • Hidden Indicator • Online Multiplayer</p>
     <div id="setup-step">
       <input id="player-name-input" type="text" placeholder="Enter your name" maxlength="16" />
       <div class="row-gap"><button id="btn-create-room" class="btn-green">Create Room (Host)</button></div>
@@ -506,7 +755,7 @@
   <div id="opponents-bar"></div>
   <div id="table-center">
         <div class="pile-slot">
-      <span class="pile-label">Closed Joker</span>
+      <span class="pile-label">Indicator</span>
       <div id="indicator-slot" class="card-back indicator-card">HIDDEN</div>
     </div>
 
@@ -848,7 +1097,7 @@ const Engine = {
     actionHistory: [],
     lastActionText: '', lastActionType: '', lastActionCardUid: null, lastActionId: 0,
     lastDrawnFromDiscardUid: null, chatMessages: [],
-    celebrationId: 0, matchOver: false
+    reactionSequence: 0, lastReaction: null, celebrationId: 0, matchOver: false
   },
   buildDeck() {
     const deck = [];
@@ -994,6 +1243,14 @@ const Engine = {
   },
   handleAction(seat, action) {
     const s = this.state;
+    if (action.type === 'REACTION') {
+      const allowedReactions = ['⏳ Hurry up!', '😂', '🎉'];
+      const player = s.players[seat];
+      if (!player || !s.started || s.roundOver || !allowedReactions.includes(action.reaction)) return;
+      s.lastReaction = { id: ++s.reactionSequence, seat, name: player.name, text: action.reaction };
+      this.broadcastState();
+      return;
+    }
     if (s.roundOver || s.matchOver) return;
     const player = s.players[seat];
     if (!player) return;
@@ -1286,7 +1543,7 @@ const Engine = {
       actionHistory: s.actionHistory,
       chatMessages: s.chatMessages || [],
       lastActionType: s.lastActionType, lastActionCardUid: s.lastActionCardUid, lastActionId: s.lastActionId,
-      celebrationId: s.celebrationId,
+      lastReaction: s.lastReaction, celebrationId: s.celebrationId,
       matchOver: s.matchOver
     };
   },
@@ -1337,6 +1594,7 @@ let guestReconnectTimer = null;
 let guestRoomCode = '';
 let hostRoomCode = '';
 let seenActionId = 0;
+let seenReactionId = 0;
 let seenCelebrationId = 0;
 let localHandDividers = [];
 let wakeLockSentinel = null;
@@ -1418,6 +1676,18 @@ function launchConfetti() {
   confettiFrame = requestAnimationFrame(draw);
 }
 
+function showReaction(reaction) {
+  if (!reaction || reaction.id <= seenReactionId) return;
+  seenReactionId = reaction.id;
+  const target = document.querySelector(`[data-player-seat="${reaction.seat}"]`);
+  if (!target) return;
+  const bubble = document.createElement('span');
+  bubble.className = 'reaction-bubble';
+  bubble.textContent = `${reaction.name}: ${reaction.text}`;
+  target.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 2300);
+}
+
 async function syncWakeLock(shouldHold) {
   shouldKeepAwake = shouldHold;
   if (!navigator.wakeLock || !navigator.wakeLock.request) return;
@@ -1471,9 +1741,11 @@ function getReconnectToken() {
   if (token) return token;
   if (window.crypto && window.crypto.randomUUID) token = window.crypto.randomUUID();
   else {
+    if (!window.crypto || !window.crypto.getRandomValues) {
+      throw new Error('Secure browser randomness is unavailable. Use a modern browser over HTTPS.');
+    }
     const bytes = new Uint8Array(16);
-    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
-    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    window.crypto.getRandomValues(bytes);
     token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
   }
   savePreference('reconnect-token', token);
@@ -1878,7 +2150,7 @@ function renderView(view) {
       box.appendChild(header);
       const stats = document.createElement('div');
       stats.style.cssText = 'font-size:0.72rem;color:#94a3b8;';
-      stats.textContent = `${p.hasUnlocked ? 'Closed Joker unlocked' : 'Closed Joker locked'} • Total: ${p.totalScore}`;
+      stats.textContent = `${p.hasUnlocked ? 'Indicator unlocked' : 'Indicator locked'} • Total: ${p.totalScore}`;
       box.appendChild(stats);
       if (p.shown && p.shown.length) {
         const mm = document.createElement('div');
@@ -1894,6 +2166,7 @@ function renderView(view) {
       oppBar.appendChild(box);
     });
   }
+  if (view.lastReaction && view.lastReaction.id > seenReactionId) showReaction(view.lastReaction);
   const indSlot = document.getElementById('indicator-slot');
   if (indSlot) {
     if (view.indicator) {
@@ -2162,53 +2435,195 @@ function genCode() {
   return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 }
 
+// Network input is untrusted: validate it before it reaches the game engine.
+const NETWORK_LIMITS = Object.freeze({
+  maxMessageChars: 8192,
+  maxNameLength: 24,
+  maxChatLength: 300,
+  generalWindowMs: 10000,
+  generalMessagesPerWindow: 40,
+  chatWindowMs: 10000,
+  chatMessagesPerWindow: 5
+});
+
+function isPlainMessage(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validPlayerName(value) {
+  return typeof value === 'string'
+    && value.trim().length >= 1
+    && value.trim().length <= NETWORK_LIMITS.maxNameLength
+    && !/[\u0000-\u001f\u007f]/.test(value);
+}
+
+function validReconnectToken(value) {
+  // Accept the UUID and 32-character hexadecimal tokens generated by this client.
+  return typeof value === 'string'
+    && (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+      || /^[0-9a-f]{32}$/i.test(value));
+}
+
+function validCardUid(value) {
+  // Card UIDs are generated as numeric integers by createDeck().
+  // Accept only safe, non-negative integers so valid card actions are not rejected.
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function validatePlayerAction(action) {
+  if (!isPlainMessage(action) || typeof action.type !== 'string') return false;
+  switch (action.type) {
+    case 'REACTION':
+      return ['⏳ Hurry up!', '😂', '🎉'].includes(action.reaction);
+    case 'CLAIM_RESHUFFLE':
+    case 'DRAW_DECK':
+    case 'DRAW_DISCARD':
+      return true;
+    case 'RECALL_MELD':
+      return Number.isInteger(action.meldIndex) && action.meldIndex >= 0 && action.meldIndex < 4;
+    case 'FORM_SET':
+      return Array.isArray(action.cardIds)
+        && action.cardIds.length >= 3 && action.cardIds.length <= 5
+        && action.cardIds.every(validCardUid)
+        && new Set(action.cardIds).size === action.cardIds.length;
+    case 'DISCARD':
+    case 'DECLARE':
+      return validCardUid(action.cardId);
+    default:
+      return false;
+  }
+}
+
+function allowNetworkMessage(conn, kind) {
+  const now = Date.now();
+  const general = conn._securityRate || { startedAt: now, count: 0 };
+  if (now - general.startedAt >= NETWORK_LIMITS.generalWindowMs) {
+    general.startedAt = now;
+    general.count = 0;
+  }
+  general.count++;
+  conn._securityRate = general;
+  if (general.count > NETWORK_LIMITS.generalMessagesPerWindow) return false;
+
+  if (kind === 'CHAT_MESSAGE') {
+    const chat = conn._securityChatRate || { startedAt: now, count: 0 };
+    if (now - chat.startedAt >= NETWORK_LIMITS.chatWindowMs) {
+      chat.startedAt = now;
+      chat.count = 0;
+    }
+    chat.count++;
+    conn._securityChatRate = chat;
+    if (chat.count > NETWORK_LIMITS.chatMessagesPerWindow) return false;
+  }
+  return true;
+}
+
 function bindHostPeer(peer) {
   peer.on('open', () => updateConnectionStatus('connected', 'Room online'));
   peer.on('connection', conn => {
+    conn._authenticatedSeat = null;
+    conn._securityRate = { startedAt: Date.now(), count: 0 };
+
     conn.on('data', msg => {
-      if (msg.type === 'JOIN_REQUEST') {
-        const s = Engine.state;
-        const existing = s.players.find(player => !player.isBot
-          && ((msg.reconnectToken && player.reconnectToken === msg.reconnectToken)
-            || (!msg.reconnectToken && player.name.toLowerCase() === String(msg.name || '').toLowerCase())));
-        if (existing) {
-          const previousPeerId = existing.peerId;
-          existing.peerId = conn.peer;
-          existing.connected = true;
-          Engine.recordAction(`${existing.name} reconnected.`);
-          if (previousPeerId && previousPeerId !== conn.peer) {
-            const previousConnection = Engine.connections[previousPeerId];
-            delete Engine.connections[previousPeerId];
-            if (previousConnection?.open) previousConnection.close();
+      try {
+        if (!isPlainMessage(msg)) return conn.close();
+        let serialized;
+        try { serialized = JSON.stringify(msg); } catch (_) { return conn.close(); }
+        if (typeof serialized !== 'string' || serialized.length > NETWORK_LIMITS.maxMessageChars) {
+          return conn.close();
+        }
+        if (typeof msg.type !== 'string' || !allowNetworkMessage(conn, msg.type)) {
+          return conn.close();
+        }
+
+        if (msg.type === 'JOIN_REQUEST') {
+          // A connection may authenticate only once. Never identify a player by display name.
+          if (conn._authenticatedSeat !== null || !validPlayerName(msg.name)
+              || !validReconnectToken(msg.reconnectToken)) {
+            conn.send({ type: 'JOIN_REJECTED', reason: 'Invalid join credentials or player details.' });
+            conn.close();
+            return;
           }
+
+          const s = Engine.state;
+          const tokenOwner = s.players.find(player => !player.isBot
+            && player.reconnectToken === msg.reconnectToken);
+          if (tokenOwner) {
+            const existing = tokenOwner;
+            const previousPeerId = existing.peerId;
+            // Bind the new connection before closing the old one. The old close event
+            // must not mark the newly reconnected seat as disconnected.
+            existing.peerId = conn.peer;
+            existing.connected = true;
+            conn._authenticatedSeat = existing.seat;
+            Engine.connections[conn.peer] = conn;
+            if (previousPeerId && previousPeerId !== conn.peer) {
+              const previousConnection = Engine.connections[previousPeerId];
+              delete Engine.connections[previousPeerId];
+              if (previousConnection?.open) previousConnection.close();
+            }
+            Engine.recordAction(`${existing.name} reconnected.`);
+            Engine.broadcastState();
+            return;
+          }
+
+          // A token must be unique. A new token cannot claim an existing seat by name.
+          if (s.players.some(player => player.reconnectToken === msg.reconnectToken)) {
+            conn.send({ type: 'JOIN_REJECTED', reason: 'Reconnect credentials could not be verified.' });
+            conn.close();
+            return;
+          }
+          if (s.players.length >= 8 || (s.started && !s.roundOver)) {
+            conn.send({ type: 'JOIN_REJECTED', reason: 'Room full or round in progress.' });
+            conn.close();
+            return;
+          }
+
+          const maxScore = s.players.length ? Math.max(...s.players.map(player => player.totalScore)) : 0;
+          const seat = s.players.length;
+          s.players.push({
+            seat, peerId: conn.peer, name: msg.name.trim(), reconnectToken: msg.reconnectToken,
+            isBot: false, connected: true, hand: [], totalScore: maxScore, hasUnlocked: false,
+            glow: false, shown: [], jokerFlash: false
+          });
+          conn._authenticatedSeat = seat;
           Engine.connections[conn.peer] = conn;
+          Engine.recordAction(`${msg.name.trim()} joined the room.`);
           Engine.broadcastState();
           return;
         }
-        if (s.players.length >= 8 || (s.started && !s.roundOver)) {
-          conn.send({ type: 'JOIN_REJECTED', reason: 'Room full or round in progress.' });
-          return;
+
+        // Every post-join message must come from the connection currently bound to its seat.
+        const seat = conn._authenticatedSeat;
+        const player = Number.isInteger(seat) ? Engine.state.players[seat] : null;
+        if (!player || player.isBot || player.peerId !== conn.peer
+            || Engine.connections[conn.peer] !== conn) {
+          return conn.close();
         }
-        const maxScore = s.players.length ? Math.max(...s.players.map(player => player.totalScore)) : 0;
-        s.players.push({
-          seat: s.players.length, peerId: conn.peer, name: msg.name, reconnectToken: msg.reconnectToken,
-          isBot: false, connected: true, hand: [], totalScore: maxScore, hasUnlocked: false,
-          glow: false, shown: [], jokerFlash: false
-        });
-        Engine.recordAction(`${msg.name} joined the room.`);
-        Engine.connections[conn.peer] = conn;
-        Engine.broadcastState();
-      } else if (msg.type === 'CHAT_MESSAGE') {
-        const player = Engine.state.players.find(item => item.peerId === conn.peer);
-        if (player) Engine.addChatMessage(player.seat, msg.text);
-      } else if (msg.type === 'PLAYER_ACTION') {
-        const player = Engine.state.players.find(item => item.peerId === conn.peer);
-        if (player) Engine.handleAction(player.seat, msg.action);
+
+        if (msg.type === 'CHAT_MESSAGE') {
+          if (typeof msg.text !== 'string' || msg.text.trim().length < 1
+              || msg.text.trim().length > NETWORK_LIMITS.maxChatLength
+              || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(msg.text)) return;
+          Engine.addChatMessage(seat, msg.text);
+        } else if (msg.type === 'PLAYER_ACTION') {
+          if (!validatePlayerAction(msg.action)) return;
+          Engine.handleAction(seat, msg.action);
+        } else {
+          // Clients are not permitted to send state updates or host-only messages.
+          return conn.close();
+        }
+      } catch (error) {
+        console.warn('Rejected malformed multiplayer message:', error);
+        try { conn.close(); } catch (_) {}
       }
     });
+
     conn.on('close', () => {
-      const player = Engine.state.players.find(item => item.peerId === conn.peer);
-      if (!player) return;
+      const seat = conn._authenticatedSeat;
+      const player = Number.isInteger(seat) ? Engine.state.players[seat] : null;
+      // Ignore stale connection close events after a successful reconnection.
+      if (!player || player.peerId !== conn.peer || Engine.connections[conn.peer] !== conn) return;
       player.connected = false;
       Engine.recordAction(`${player.name} disconnected.`);
       delete Engine.connections[conn.peer];
@@ -2327,7 +2742,14 @@ function startGuestConnection(code, isRetry = false) {
  if (Engine.peer && !Engine.isHost) Engine.peer.destroy();
 
  const name = document.getElementById('player-name-input').value.trim() || 'Player';
- const reconnectToken = getReconnectToken();
+ let reconnectToken;
+ try {
+   reconnectToken = getReconnectToken();
+ } catch (error) {
+   document.getElementById('lobby-error').textContent = error.message;
+   updateConnectionStatus('offline', 'Secure reconnect credentials unavailable');
+   return;
+ }
  savePreference('name', name);
  savePreference('last-room', normalizedCode);
  Engine.myName = name;
@@ -2539,6 +2961,9 @@ document.getElementById('btn-close-rules').onclick = () => {
 rulesModal.onclick = event => {
   if (event.target === rulesModal) rulesModal.classList.add('hidden');
 };
+document.querySelectorAll('.reaction-button').forEach(button => {
+  button.onclick = () => Engine.sendAction({ type: 'REACTION', reaction: button.dataset.reaction });
+});
 document.getElementById('btn-add-divider').onclick = () => {
   if (Engine.selectedCardIds.size !== 1 || localHandDividers.length >= 3) return;
   const [uid] = Engine.selectedCardIds;

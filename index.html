@@ -639,6 +639,43 @@
     #action-controls button { min-height: 34px; padding-block: 6px; }
   }
 
+
+/* Mobile usability enhancements */
+@media (max-width: 600px) {
+  .overlay { padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); overflow-y: auto; align-items: safe center; }
+  .modal-card { max-width: 100%; padding: 18px 14px; border-radius: 14px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .modal-card h1 { font-size: clamp(1.3rem, 6vw, 1.8rem); }
+  .modal-card input { font-size: 16px; min-height: 48px; }
+  .modal-card button { min-height: 44px; }
+  #setup-step .row-gap:has(#room-code-input) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr); }
+  #waiting-room .row-gap { gap: 6px; }
+  #waiting-room .row-gap button { min-width: 0; padding-inline: 6px; }
+  #score-strip { flex: 0 0 auto; max-height: 102px; overflow-y: auto; }
+  #opponents-bar { flex: 0 0 auto; min-height: 48px; }
+  #table-center { flex: 0 0 auto; min-height: 96px; }
+  #player-zone { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #hand-container { flex: 1 1 auto; min-height: 78px; max-height: 132px; overflow-x: auto; scroll-snap-type: x proximity; touch-action: pan-x; }
+  #hand-container .playing-card { scroll-snap-align: start; }
+  #action-controls { position: sticky; bottom: 0; z-index: 5; background: rgba(7,35,24,.98); padding: 5px 0 calc(5px + env(safe-area-inset-bottom)); }
+  #action-controls button { min-height: 42px; font-size: clamp(.62rem, 2.5vw, .78rem); }
+  #turn-timer-badge { left: 6px; bottom: calc(60px + env(safe-area-inset-bottom)); pointer-events: none; }
+  #room-chat { right: 6px; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 48vw; }
+  #room-chat:has(#room-chat-panel:not(.hidden)) { max-width: calc(100vw - 12px); width: min(320px, calc(100vw - 12px)); }
+  #room-chat-panel { max-height: 48dvh; overflow-y: auto; }
+  .score-table-wrap { overflow-x: auto; }
+}
+@media (max-width: 380px) {
+  #setup-step .row-gap:has(#room-code-input) { grid-template-columns: 1fr; }
+  #setup-step #room-code-input { margin-bottom: 0; }
+  #action-controls { gap: 3px; }
+  #action-controls button { padding-inline: 2px; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .overlay { align-items: flex-start; }
+  .modal-card { max-height: calc(100dvh - 16px); }
+  #player-zone { overflow-y: auto; }
+  #table-center { min-height: 70px; }
+}
 </style>
 </head>
 <body>
@@ -2521,6 +2558,7 @@ function allowNetworkMessage(conn, kind) {
 function bindHostPeer(peer) {
   peer.on('open', () => updateConnectionStatus('connected', 'Room online'));
   peer.on('connection', conn => {
+      trackConnection(conn, 'Host incoming ' + conn.peer);
     conn._authenticatedSeat = null;
     conn._securityRate = { startedAt: Date.now(), count: 0 };
 
@@ -2537,6 +2575,7 @@ function bindHostPeer(peer) {
         }
 
         if (msg.type === 'JOIN_REQUEST') {
+            networkLog('Host received JOIN_REQUEST');
           // A connection may authenticate only once. Never identify a player by display name.
           if (conn._authenticatedSeat !== null || !validPlayerName(msg.name)
               || !validReconnectToken(msg.reconnectToken)) {
@@ -2657,7 +2696,7 @@ function resumeHostedRoom(snapshot) {
     if (index === hostSeat) player.connected = true;
   });
   updateConnectionStatus('reconnecting', 'Restoring hosted room…');
-  const peer = new Peer('RUMMY7-' + hostRoomCode);
+  const peer = makeRummyPeer('RUMMY7-' + hostRoomCode);
   Engine.peer = peer;
   peer.on('open', id => {
     Engine.myPeerId = id;
@@ -2693,7 +2732,7 @@ document.getElementById('btn-create-room').onclick = () => {
   const code = genCode(), peerId = 'RUMMY7-' + code;
   hostRoomCode = code;
   savePreference('last-room', code);
-  const peer = new Peer(peerId); Engine.peer = peer;
+  const peer = makeRummyPeer(peerId); Engine.peer = peer;
   peer.on('open', id => {
     Engine.myPeerId = id;
     updateConnectionStatus('connected', 'Room online');
@@ -2715,135 +2754,109 @@ if (savedHostSnapshot) {
   document.getElementById('btn-resume-host').onclick = () => resumeHostedRoom(savedHostSnapshot);
 }
 
-// Keep one guest connection attempt alive at a time. A retry owns a new generation,
-// so close/error callbacks from older PeerJS objects cannot schedule extra retries.
-let guestAttemptActive = false;
-let guestAttemptTimeout = null;
-function clearGuestAttemptTimeout() {
-  if (guestAttemptTimeout) clearTimeout(guestAttemptTimeout);
-  guestAttemptTimeout = null;
+// Shared ICE servers for laptop and mobile. TURN is optional but requires
+// credentials from a provider; STUN alone cannot relay blocked connections.
+const RUMMY_TURN_SERVERS = [
+  // { urls: 'turn:your-server.example:3478', username: 'username', credential: 'password' }
+];
+const RUMMY_PEER_OPTIONS = { config: { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  ...RUMMY_TURN_SERVERS
+], iceTransportPolicy: 'all' }, debug: 2 };
+function makeRummyPeer(id) { return id ? new Peer(id, RUMMY_PEER_OPTIONS) : new Peer(RUMMY_PEER_OPTIONS); }
+function networkLog(message) { console.info('[Rummy network]', message); }
+function trackConnection(conn, label) {
+  networkLog(label + ': connecting');
+  conn.on('open', () => networkLog(label + ': WebRTC channel open'));
+  conn.on('close', () => networkLog(label + ': WebRTC channel closed'));
+  conn.on('error', e => networkLog(label + ': ' + (e?.message || 'connection error')));
 }
-function scheduleGuestReconnect(code, generation, reason = 'Connection interrupted') {
-  if (generation !== guestConnectionGeneration || Engine.isHost) return;
-  clearGuestAttemptTimeout();
-  guestAttemptActive = false;
-  if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
-  if (navigator.onLine === false) {
-    updateConnectionStatus('offline', 'Browser is offline — waiting for network');
-    return;
-  }
-  document.getElementById('lobby-error').textContent = reason + '. Retrying automatically…';
-  updateConnectionStatus('reconnecting', reason + ' — reconnecting…');
-  const delay = Math.min(1500 * (2 ** Math.min(guestReconnectAttempt, 3)), 12000);
-  guestReconnectAttempt++;
-  guestReconnectTimer = setTimeout(() => {
-    guestReconnectTimer = null;
-    if (generation === guestConnectionGeneration) startGuestConnection(code, true);
-  }, delay);
+function scheduleGuestReconnect(code, generation) {
+ if (generation !== guestConnectionGeneration || Engine.isHost) return;
+ if (navigator.onLine === false) {
+   updateConnectionStatus('offline', 'Browser is offline — waiting for network');
+   return;
+ }
+ updateConnectionStatus('reconnecting', 'Connection interrupted — reconnecting…');
+ if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
+ const delay = Math.min(1500 * (2 ** Math.min(guestReconnectAttempt, 3)), 12000);
+ guestReconnectAttempt++;
+ guestReconnectTimer = setTimeout(() => startGuestConnection(code, true), delay);
 }
 
 function startGuestConnection(code, isRetry = false) {
-  const normalizedCode = String(code || '').trim().toUpperCase();
-  const errorLabel = document.getElementById('lobby-error');
-  if (!/^[A-Z0-9]{4,6}$/.test(normalizedCode)) {
-    errorLabel.textContent = 'Room codes must be 4–6 letters or numbers.';
-    return;
-  }
-  if (guestAttemptActive && !isRetry && guestRoomCode === normalizedCode) {
-    updateConnectionStatus('reconnecting', 'Already connecting to this room…');
-    return;
-  }
-  let reconnectToken;
-  try { reconnectToken = getReconnectToken(); }
-  catch (error) {
-    errorLabel.textContent = error.message;
-    updateConnectionStatus('offline', 'Secure reconnect credentials unavailable');
-    return;
-  }
-  guestRoomCode = normalizedCode;
-  if (!isRetry) guestReconnectAttempt = 0;
-  if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
-  guestReconnectTimer = null;
-  clearGuestAttemptTimeout();
-  const generation = ++guestConnectionGeneration;
-  guestAttemptActive = true;
-  const oldConn = Engine.hostConn;
-  const oldPeer = Engine.isHost ? null : Engine.peer;
-  Engine.hostConn = null;
-  Engine.peer = null;
-  // Invalidate the old callbacks before destroying the old PeerJS instance.
-  if (oldConn) oldConn.close();
-  if (oldPeer && !oldPeer.destroyed) oldPeer.destroy();
+ const normalizedCode = String(code || '').trim().toUpperCase();
+ if (!/^[A-Z0-9]{4,6}$/.test(normalizedCode)) {
+   document.getElementById('lobby-error').textContent = 'Room codes must be 4–6 letters or numbers.';
+   return;
+ }
+ guestRoomCode = normalizedCode;
+ if (!isRetry) guestReconnectAttempt = 0;
+ if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
+ const generation = ++guestConnectionGeneration;
+ if (Engine.hostConn) Engine.hostConn.close();
+ if (Engine.peer && !Engine.isHost) Engine.peer.destroy();
 
-  const name = document.getElementById('player-name-input').value.trim() || 'Player';
-  savePreference('name', name);
-  savePreference('last-room', normalizedCode);
-  Engine.myName = name;
-  Engine.isHost = false;
-  errorLabel.textContent = '';
-  updateConnectionStatus('reconnecting', isRetry ? 'Reconnecting to room…' : 'Connecting to room…');
-  const peer = new Peer();
-  Engine.peer = peer;
-  let authenticated = false;
-  const retry = reason => {
-    if (generation !== guestConnectionGeneration || authenticated) return;
-    console.warn('[Rummy] Guest join failed:', reason);
-    scheduleGuestReconnect(normalizedCode, generation, reason);
-  };
-  guestAttemptTimeout = setTimeout(() => retry('Host did not respond within 15 seconds'), 15000);
-  peer.on('open', id => {
-    if (generation !== guestConnectionGeneration) return;
-    Engine.myPeerId = id;
-    const conn = peer.connect('RUMMY7-' + normalizedCode, { reliable: true });
-    Engine.hostConn = conn;
-    conn.on('open', () => {
-      if (generation !== guestConnectionGeneration) return;
-      updateConnectionStatus('reconnecting', 'Connected to host — waiting for room confirmation…');
-      conn.send({ type: 'JOIN_REQUEST', name, reconnectToken });
-    });
-    conn.on('data', msg => {
-      if (generation !== guestConnectionGeneration || !msg || typeof msg !== 'object') return;
-      if (msg.type === 'STATE_UPDATE') {
-        authenticated = true;
-        guestAttemptActive = false;
-        guestReconnectAttempt = 0;
-        clearGuestAttemptTimeout();
-        errorLabel.textContent = '';
-        updateConnectionStatus('connected', 'Joined room successfully');
-        document.getElementById('setup-step').classList.add('hidden');
-        document.getElementById('waiting-room').classList.remove('hidden');
-        document.getElementById('guest-wait-msg').classList.remove('hidden');
-        document.getElementById('display-room-code').textContent = normalizedCode;
-        renderView(msg.payload);
-      } else if (msg.type === 'JOIN_REJECTED') {
-        ++guestConnectionGeneration;
-        guestAttemptActive = false;
-        clearGuestAttemptTimeout();
-        if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
-        guestReconnectTimer = null;
-        conn.close();
-        peer.destroy();
-        Engine.hostConn = null;
-        Engine.peer = null;
-        errorLabel.textContent = msg.reason || 'Host rejected the join request.';
-        document.getElementById('setup-step').classList.remove('hidden');
-        document.getElementById('waiting-room').classList.add('hidden');
-        updateConnectionStatus('offline', 'Could not join this room');
-      }
-    });
-    conn.on('close', () => {
-      if (generation !== guestConnectionGeneration) return;
-      authenticated = false;
-      retry('Connection to host closed');
-    });
-    conn.on('error', error => retry('Host connection error: ' + (error?.message || 'unknown error')));
-  });
-  peer.on('error', error => {
-    if (generation !== guestConnectionGeneration) return;
-    retry(error.type === 'peer-unavailable'
-      ? 'Room not found. Check that the host is online and the room code is correct'
-      : 'PeerJS error: ' + (error.message || error.type || 'unknown error'));
-  });
+ const name = document.getElementById('player-name-input').value.trim() || 'Player';
+ let reconnectToken;
+ try {
+   reconnectToken = getReconnectToken();
+ } catch (error) {
+   document.getElementById('lobby-error').textContent = error.message;
+   updateConnectionStatus('offline', 'Secure reconnect credentials unavailable');
+   return;
+ }
+ savePreference('name', name);
+ savePreference('last-room', normalizedCode);
+ Engine.myName = name;
+ Engine.isHost = false;
+ updateConnectionStatus('reconnecting', isRetry ? 'Reconnecting to room…' : 'Connecting to room…');
+ const peer = makeRummyPeer();
+ Engine.peer = peer;
+ peer.on('open', id => {
+   if (generation !== guestConnectionGeneration) return;
+   Engine.myPeerId = id;
+   const conn = peer.connect('RUMMY7-' + normalizedCode);
+   Engine.hostConn = conn;
+   trackConnection(conn, 'Guest to ' + normalizedCode);
+   conn.on('open', () => {
+     if (generation !== guestConnectionGeneration) return;
+     guestReconnectAttempt = 0;
+     updateConnectionStatus('connected', 'Connected to room');
+     document.getElementById('setup-step').classList.add('hidden');
+     document.getElementById('waiting-room').classList.remove('hidden');
+     document.getElementById('guest-wait-msg').classList.remove('hidden');
+     document.getElementById('display-room-code').textContent = normalizedCode;
+     networkLog('Guest sending JOIN_REQUEST');
+       conn.send({ type: 'JOIN_REQUEST', name, reconnectToken });
+   });
+   conn.on('data', msg => {
+     if (generation !== guestConnectionGeneration) return;
+     if (msg.type === 'STATE_UPDATE') { networkLog('Guest received STATE_UPDATE'); renderView(msg.payload); }
+     else if (msg.type === 'JOIN_REJECTED') {
+       ++guestConnectionGeneration;
+       if (guestReconnectTimer) clearTimeout(guestReconnectTimer);
+       if (Engine.hostConn) Engine.hostConn.close();
+       Engine.hostConn = null;
+       if (Engine.peer) Engine.peer.destroy();
+       Engine.peer = null;
+       document.getElementById('lobby-error').textContent = msg.reason;
+       document.getElementById('setup-step').classList.remove('hidden');
+       document.getElementById('waiting-room').classList.add('hidden');
+       updateConnectionStatus('offline', 'Could not join this room');
+     }
+   });
+   conn.on('close', () => {
+     if (generation === guestConnectionGeneration) scheduleGuestReconnect(normalizedCode, generation);
+   });
+   conn.on('error', () => scheduleGuestReconnect(normalizedCode, generation));
+ });
+ peer.on('error', error => {
+   if (generation !== guestConnectionGeneration) return;
+   document.getElementById('lobby-error').textContent = `Connection issue: ${error.message}`;
+   scheduleGuestReconnect(normalizedCode, generation);
+ });
 }
 
 document.getElementById('btn-join-room').onclick = () => {
